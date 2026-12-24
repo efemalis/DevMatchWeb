@@ -15,6 +15,7 @@ import type { Scan } from "../types";
 
 function ScanFailed({ scan, onChange }: { scan: Scan; onChange: () => void }) {
   const { t, lang } = useT();
+  const { account } = useDb();
   const { code, resetAt } = scan.error!;
   return (
     <section role="alert" className="glass rise rounded-[32px] p-6 sm:p-9">
@@ -27,7 +28,7 @@ function ScanFailed({ scan, onChange }: { scan: Scan; onChange: () => void }) {
       <div className="mt-7 flex flex-wrap gap-2">
         {(code === "network" || code === "limit") && <button type="button" onClick={actions.retryScan} className="btn btn-solid">{t("scan.retry")}</button>}
         <button type="button" onClick={onChange} className={`btn ${code === "user" || code === "empty" ? "btn-solid" : "btn-ghost"}`}>{t("scan.change")}</button>
-        <button type="button" onClick={() => actions.startScan("denizarslan-ornek", "")} className="btn btn-ghost">{t("scan.trySample")}</button>
+        {!account && <button type="button" onClick={() => actions.startScan("denizarslan-ornek", "")} className="btn btn-ghost">{t("scan.trySample")}</button>}
         <button type="button" onClick={actions.cancelScan} className="btn btn-ghost">{t("common.cancel")}</button>
       </div>
     </section>
@@ -60,6 +61,7 @@ export default function MyEvidencePage() {
 
   const me = findCandidate(db, ME)!;
   const { live } = me;
+  const report = `/p/${db.account?.id ?? ME}`;
   return (
     <>
       <PageHead title={t("me.title")} subtitle={live ? `${me.name} · ${t("me.liveFrom", { user: me.github, when: fmtSlot(live.at, lang) })}` : `${t("me.sample")}: ${me.name} · ${me.title}`}>
@@ -85,8 +87,8 @@ export default function MyEvidencePage() {
         </label>
         {publicProfile && (
           <div className="flex gap-2">
-            <CopyLink path={`/p/${ME}`} />
-            <Link to={`/p/${ME}`} className="btn btn-solid">{t("rep.title")}</Link>
+            <CopyLink path={report} />
+            <Link to={report} className="btn btn-solid">{t("rep.title")}</Link>
           </div>
         )}
       </section>

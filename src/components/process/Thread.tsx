@@ -13,8 +13,8 @@ export default function Thread({ app, role }: { app: Application; role: Role }) 
   const [text, setText] = useState("");
   const listRef = useRef<HTMLDivElement>(null);
   const messages = db.messages.filter((m) => m.appId === app.id);
-  // Örnek adayların ve diğer şirketlerin demo hesabı yok.
-  const silent = role === "company" ? app.candidateId !== ME : !isCompanyJob(db.jobs.find((j) => j.id === app.jobId));
+  // Örnek adayların ve diğer şirketlerin demo hesabı yok; gerçek hesapta karşı taraf her zaman yazabilir.
+  const silent = !db.account && (role === "company" ? app.candidateId !== ME : !isCompanyJob(db.jobs.find((j) => j.id === app.jobId)));
 
   useEffect(() => {
     actions.readThread(app.id, role);

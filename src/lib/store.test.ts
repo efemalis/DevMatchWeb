@@ -26,13 +26,13 @@ describe("başvuru ve mülakat", () => {
     actions.apply("senior-dotnet");
     expect(getDb().applications.filter((a) => a.id === APP)).toHaveLength(1);
   });
-  it("başkasına verilmiş saati seçtirmez", () => {
+  it("başkasına verilmiş saati seçtirmez", async () => {
     scanned();
     actions.apply("senior-dotnet");
     const taken = getDb().applications.find((a) => a.candidateId === "elif-soylu")!.interview!.chosen!;
     actions.invite(APP, [taken, taken + 3_600_000], "");
-    expect(actions.chooseSlot(APP, taken)).toBe(false);
-    expect(actions.chooseSlot(APP, taken + 3_600_000)).toBe(true);
+    expect(await actions.chooseSlot(APP, taken)).toBe(false);
+    expect(await actions.chooseSlot(APP, taken + 3_600_000)).toBe(true);
   });
 });
 

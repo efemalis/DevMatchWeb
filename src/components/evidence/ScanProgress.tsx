@@ -2,12 +2,13 @@ import { Check } from "lucide-react";
 import { useEffect, useState, type CSSProperties } from "react";
 import { useT } from "../../lib/prefs";
 import { SCAN_STAGES, scanProgress } from "../../lib/scan";
-import { actions } from "../../lib/store";
+import { actions, useDb } from "../../lib/store";
 import type { Scan } from "../../types";
 import { MatrixLoader } from "../TransitionsUI";
 
 export default function ScanProgress({ scan }: { scan: Scan }) {
   const { t } = useT();
+  const { account } = useDb();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 200);
@@ -53,7 +54,7 @@ export default function ScanProgress({ scan }: { scan: Scan }) {
           <li key={line} className={`fade break-all ${i === log.length - 1 ? "text-fg" : ""}`}>{line}</li>
         ))}
       </ul>
-      <p className="mt-5 text-[13px] text-muted">{t(scan.live ? "scan.privacy" : scan.replay ? "scan.replay" : "scan.demo")}</p>
+      <p className="mt-5 text-[13px] text-muted">{t(account ? "acc.scanPrivacy" : scan.live ? "scan.privacy" : scan.replay ? "scan.replay" : "scan.demo")}</p>
     </section>
   );
 }

@@ -3,7 +3,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { MY_PROFILE } from "../../data/candidates";
 import { claimsFromText, readPdf, skillsOf } from "../../lib/cv";
 import { useT } from "../../lib/prefs";
-import { actions } from "../../lib/store";
+import { actions, useDb } from "../../lib/store";
 import type { CvClaim } from "../../types";
 import { DissolveInput, InputShake, type InputShakeHandle } from "../TransitionsUI";
 
@@ -15,7 +15,8 @@ type CvError = "scan.cvError" | "scan.cvImage" | "scan.cvBroken";
 
 export default function ScanForm({ initial = "", onCancel }: { initial?: string; onCancel?: () => void }) {
   const { t } = useT();
-  const [github, setGithub] = useState(initial);
+  const { account } = useDb();
+  const [github, setGithub] = useState(initial || (account?.github ?? ""));
   const [cv, setCv] = useState<CvState>(null);
   const [cvError, setCvError] = useState<CvError | null>(null);
   const [consent, setConsent] = useState(false);
@@ -135,7 +136,7 @@ export default function ScanForm({ initial = "", onCancel }: { initial?: string;
         <p role="alert" className="mt-1 min-h-[18px] pl-[34px] text-xs font-medium text-(--danger)">{consentError && t("scan.consentError")}</p>
         <div className="mt-4 flex flex-wrap gap-2">
           <button type="submit" disabled={Boolean(cv && !cv.claims)} className="btn btn-solid h-11 px-6">{t("scan.start")}</button>
-          <button
+          {!account && <button
             type="button"
             onClick={() => {
               actions.startScan(MY_PROFILE.github, "");
@@ -144,10 +145,10 @@ export default function ScanForm({ initial = "", onCancel }: { initial?: string;
             className="btn btn-ghost h-11"
           >
             {t("scan.trySample")}
-          </button>
+          </button>}
           {onCancel && <button type="button" onClick={onCancel} className="btn btn-ghost h-11">{t("common.cancel")}</button>}
         </div>
-        <p className="mt-5 text-[13px] leading-relaxed text-muted">{t("scan.privacy")}</p>
+        <p className="mt-5 text-[13px] leading-relaxed text-muted">{t(account ? "acc.scanPrivacy" : "scan.privacy")}</p>
       </div>
     </form>
   );

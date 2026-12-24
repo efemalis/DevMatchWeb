@@ -2,15 +2,22 @@ import { useSyncExternalStore } from "react";
 import { CANDIDATES, ME, MY_PROFILE } from "../data/candidates";
 import { COMPANY, seedApplications, seedJobs } from "../data/seed";
 import type { Application, Candidate, CvClaim, Interview, Job, Message, Note, Notice, Role, Scan, ScanStage, Stage, Weights } from "../types";
+import { ApiError, request } from "./api";
 import { SCAN_MS } from "./scan";
+import { getAccount, setAccount } from "./session";
 import { stateAt, TOUR_STEPS, type RealScan } from "./tour";
 
 /**
- * Tarayıcıda saklanan örnek veritabanı. Ekranlar yalnızca `useDb` ve `actions`
- * kullanır; DevMatch.Api bağlanınca değişecek tek yer bu dosyadır.
+ * Ekranlar yalnızca `useDb` ve `actions` kullanır. Hesapla girildiğinde
+ * kayıtlar DevMatch.Api'den gelir ve yalnızca bellekte tutulur; hesapsız
+ * gezilirken örnek veritabanı bu tarayıcıda saklanır.
  */
 export interface Db {
   version: 2;
+  /** Yalnızca hesapla girildiğinde. */
+  account?: { id: string; name: string; role: Role; github: string };
+  /** Hesapta: şirketin ilanlarına başvuranlar. Yoksa örnek adaylar kullanılır. */
+  candidates?: Candidate[];
   jobs: Job[];
   applications: Application[];
   savedCandidates: string[];
@@ -72,7 +79,17 @@ function readStorage(): string | null {
   }
 }
 
-let db = load(readStorage()) ?? seed();
+/** Sunucudan ilk cevap gelene kadar hesabın boş hali. */
+function empty(): Db {
+  const { id, name, role, github } = getAccount()!;
+  return {
+    version: 2, account: { id, name, role, github }, candidates: [], jobs: [], applications: [], savedCandidates: [], savedJobs: [],
+    notices: [], scan: null, publicProfile: false, profile: null, notes: [], messages: [], tour: null,
+  };
+}
+const local = () => load(readStorage()) ?? seed();
+
+let db = getAccount() ? empty() : local();
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
@@ -88,16 +105,150 @@ function commit(next: Db) {
 
 /** Değişiklikten önce en güncel hali okur; iki açık sekme birbirinin kaydını ezmez. */
 function update(fn: (current: Db) => Db) {
+  if (getAccount()) {
+    db = fn(db);
+    emit();
+    return;
+  }
   db = load(readStorage()) ?? db;
   commit(fn(db));
 }
 
+/** Hesabın sunucuyla durumu: `ready` ilk veri geldi, `offline` ulaşılamıyor, `failed` son kayıt yapılamadı. */
+export interface Sync {
+  ready: boolean;
+  offline: boolean;
+  failed: { message: string } | null;
+}
+let sync: Sync = { ready: false, offline: false, failed: null };
+function setSync(patch: Partial<Sync>) {
+  if ((Object.keys(patch) as (keyof Sync)[]).every((k) => sync[k] === patch[k])) return;
+  sync = { ...sync, ...patch };
+  emit();
+}
+
+let rev = "";
+/** Yolda olan kayıt sayısı ve kaçıncı kayıtta olunduğu; bu sırada okunan eski hal ekrana yazılmaz. */
+let saving = 0;
+let epoch = 0;
+let timer: ReturnType<typeof setTimeout> | undefined;
+
+/** Sunum kendi örnek verisiyle çalışır; hiçbir şeyi hesaba kaydetmez. */
+const remote = () => Boolean(getAccount()) && !db.tour;
+
+/** Sunucudaki son hali alır. Değişiklik yoksa sunucu gövde göndermez. */
+export async function refresh() {
+  const account = getAccount();
+  if (!account || db.tour) return;
+  const at = epoch;
+  try {
+    const next = await request<{ rev: string; db: Omit<Db, "tour"> }>("GET", `web/state?rev=${rev}`, undefined, account.token);
+    if (getAccount() !== account || at !== epoch || saving || db.tour) return;
+    if (next) {
+      rev = next.rev;
+      db = { ...next.db, scan: next.db.scan ?? null, profile: next.db.profile ?? null, tour: null };
+      emit();
+    }
+    setSync({ ready: true, offline: false });
+  } catch (e) {
+    if (getAccount() !== account) return;
+    if (e instanceof ApiError && e.status === 401) return signOut();
+    setSync({ offline: true });
+  }
+}
+
+function poll() {
+  clearTimeout(timer);
+  if (!getAccount()) return;
+  const running = remote() && db.scan && !db.scan.done && !db.scan.error;
+  timer = setTimeout(async () => {
+    if (!document.hidden) await refresh();
+    poll();
+  }, running ? 700 : 4000);
+}
+
+/** Oturum açıldıktan veya kapandıktan sonra çağrılır. */
+export function openAccount() {
+  epoch++;
+  rev = "";
+  sync = { ready: false, offline: false, failed: null };
+  db = getAccount() ? empty() : local();
+  emit();
+  void refresh().then(poll);
+}
+export function signOut() {
+  setAccount(null);
+  openAccount();
+}
+
+/**
+ * Ekrandaki değişikliği sunucuya yazar ve kesinleşen hali geri okur. Kayıt
+ * başarısızsa ekran sunucudaki hale döner ve hata gösterilir.
+ */
+async function save<T>(method: string, path: string, body?: unknown): Promise<{ ok: boolean; data: T | null }> {
+  if (!remote()) return { ok: true, data: null };
+  const account = getAccount()!;
+  const result: { ok: boolean; data: T | null } = { ok: false, data: null };
+  saving++;
+  epoch++;
+  rev = "";
+  try {
+    result.data = await request<T>(method, `web/${path}`, body, account.token);
+    result.ok = true;
+    if (getAccount() === account) setSync({ failed: null, offline: false });
+  } catch (e) {
+    if (getAccount() === account) {
+      if (e instanceof ApiError && e.status === 401) signOut();
+      else setSync({ failed: { message: e instanceof ApiError ? e.message : "" } });
+    }
+  }
+  saving--;
+  epoch++;
+  if (!saving) {
+    await refresh();
+    poll();
+  }
+  return result;
+}
+
+/** Kaydırıcı her adımda değil, durunca kaydeder. */
+let slider: { jobId: string; weights: Weights; timer: ReturnType<typeof setTimeout> } | null = null;
+function saveWeights(jobId: string, weights: Weights) {
+  if (!remote()) return;
+  if (slider) {
+    clearTimeout(slider.timer);
+    if (slider.jobId !== jobId) void save("PUT", `jobs/${slider.jobId}/weights`, slider.weights);
+  } else saving++; // Beklerken gelen eski hal kaydırıcıyı geri çekmesin.
+  slider = {
+    jobId,
+    weights,
+    timer: setTimeout(() => {
+      slider = null;
+      saving--;
+      void save("PUT", `jobs/${jobId}/weights`, weights);
+    }, 400),
+  };
+}
+
+export const useSync = () =>
+  useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    () => sync
+  );
+
 if (typeof window !== "undefined") {
   window.addEventListener("storage", (e) => {
-    if (e.key !== KEY) return;
+    if (e.key !== KEY || getAccount()) return;
     db = load(e.newValue) ?? seed();
     emit();
   });
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) void refresh();
+  });
+  if (getAccount()) void refresh().then(poll);
 }
 
 export const useDb = () =>
@@ -111,9 +262,14 @@ export const useDb = () =>
 
 export const getDb = () => db;
 
-/** Demo geliştirici, taraması varsa gerçek profiliyle görünür. */
+const unscanned = ({ name, github }: NonNullable<Db["account"]>): Candidate => ({
+  id: ME, name, title: "", location: "", github, email: "", phone: "", bio: "", lastCommitDays: 0, commitsLastYear: 0,
+  archScore: 0, actScore: 0, claims: [], repos: [], experience: [], education: [], languages: [],
+});
+
+/** Geliştirici, taraması varsa gerçek profiliyle görünür; örnek gezintide yoksa örnek profille. */
 export const findCandidate = (d: Db, id?: string): Candidate | undefined =>
-  id === ME ? (d.profile ?? MY_PROFILE) : CANDIDATES.find((c) => c.id === id);
+  id === ME ? (d.profile ?? (d.account ? unscanned(d.account) : MY_PROFILE)) : (d.candidates ?? CANDIDATES).find((c) => c.id === id);
 
 const uid = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 
@@ -133,21 +289,30 @@ function patchApp(d: Db, id: string, fn: (a: Application) => Application) {
 
 const toggle = (list: string[], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
 
-export const isCompanyJob = (job?: Job) => job?.company === COMPANY;
+export const isCompanyJob = (job?: Job) => job?.owned ?? job?.company === COMPANY;
 
-/** Şirketin başka bir adayla kesinleşmiş görüşme saatleri. */
+/** Şirketin başka bir adayla kesinleşmiş görüşme saatleri. Hesapta aday tarafına bunları sunucu bildirir. */
 export const busySlots = (d: Db, exceptAppId?: string) =>
-  new Set(
-    d.applications
+  new Set([
+    ...d.applications
       .filter((a) => a.id !== exceptAppId && a.interview?.status === "confirmed" && isCompanyJob(d.jobs.find((j) => j.id === a.jobId)))
-      .map((a) => a.interview!.chosen!)
-  );
+      .map((a) => a.interview!.chosen!),
+    ...(d.applications.find((a) => a.id === exceptAppId)?.interview?.busy ?? []),
+  ]);
 
 export const actions = {
-  toggleSavedCandidate: (id: string) => update((d) => ({ ...d, savedCandidates: toggle(d.savedCandidates, id) })),
-  toggleSavedJob: (id: string) => update((d) => ({ ...d, savedJobs: toggle(d.savedJobs, id) })),
+  toggleSavedCandidate(id: string) {
+    update((d) => ({ ...d, savedCandidates: toggle(d.savedCandidates, id) }));
+    void save("PUT", `saved/${id}`, { on: db.savedCandidates.includes(id) });
+  },
+  toggleSavedJob(id: string) {
+    update((d) => ({ ...d, savedJobs: toggle(d.savedJobs, id) }));
+    void save("PUT", `saved/${id}`, { on: db.savedJobs.includes(id) });
+  },
 
-  publishJob(job: Omit<Job, "id" | "createdAt">) {
+  /** Kaydedilemezse null döner. */
+  async publishJob(job: Omit<Job, "id" | "createdAt">): Promise<string | null> {
+    if (remote()) return (await save<{ id: string }>("POST", "jobs", job)).data?.id ?? null;
     const id = `job-${uid()}`;
     update((d) => ({
       ...d,
@@ -157,8 +322,10 @@ export const actions = {
     return id;
   },
 
-  setWeights: (jobId: string, weights: Weights) =>
-    update((d) => ({ ...d, jobs: d.jobs.map((j) => (j.id === jobId ? { ...j, weights } : j)) })),
+  setWeights(jobId: string, weights: Weights) {
+    update((d) => ({ ...d, jobs: d.jobs.map((j) => (j.id === jobId ? { ...j, weights } : j)) }));
+    saveWeights(jobId, weights);
+  },
 
   /** Aynı ilana ikinci başvuru kaydedilmez. */
   apply(jobId: string) {
@@ -172,6 +339,7 @@ export const actions = {
         notices: isCompanyJob(job) ? notify(d.notices, { to: "company", kind: "applied", candidateId: ME, jobId }) : d.notices,
       };
     });
+    void save("POST", `jobs/${jobId}/apply`);
   },
 
   /** Mülakat aşamasına yalnızca davetle geçilir (bkz. invite). */
@@ -186,6 +354,7 @@ export const actions = {
         notices: notifyCandidate(d.notices, app, cancelled ? { kind: "cancelled" } : { kind: "stage", stage }),
       };
     });
+    void save("PUT", `applications/${appId}/stage`, { stage });
   },
 
   invite(appId: string, slots: number[], note: string) {
@@ -199,10 +368,12 @@ export const actions = {
         notices: notifyCandidate(d.notices, app, { kind: "invited" }),
       };
     });
+    if (slots.length) void save("POST", `applications/${appId}/invite`, { slots, note });
   },
 
   /** Saat bu arada dolduysa kaydetmez ve false döner. */
-  chooseSlot(appId: string, slot: number) {
+  async chooseSlot(appId: string, slot: number): Promise<boolean> {
+    if (remote()) return (await save("POST", `applications/${appId}/choose`, { slot })).ok;
     let ok = false;
     update((d) => {
       const app = d.applications.find((a) => a.id === appId);
@@ -227,10 +398,14 @@ export const actions = {
         notices: notify(d.notices, { to: "company", kind: "declined", candidateId: app.candidateId, jobId: app.jobId }),
       };
     });
+    void save("POST", `applications/${appId}/decline`);
   },
 
-  /** `cv` verilmezse örnek tarama başlar; GitHub'a bağlanılmaz. */
-  startScan: (github: string, cvName: string, cv?: CvClaim[]) =>
+  /**
+   * `cv` verilmezse örnek tarama başlar; GitHub'a bağlanılmaz. Hesapta taramayı
+   * sunucu yapar: tarayıcıdan yalnızca CV'den çıkarılan iddialar gider.
+   */
+  startScan(github: string, cvName: string, cv?: CvClaim[]) {
     update((d) => ({
       ...d,
       scan: {
@@ -241,7 +416,9 @@ export const actions = {
         ...(cv ? { live: true, cv, stage: "queued" as const, percent: 0, log: [] } : {}),
         previous: d.scan?.done ? { ...d.scan, previous: undefined } : d.scan?.previous,
       },
-    })),
+    }));
+    if (cv) void save("POST", "scan", { github, cvName, claims: cv, consent: true });
+  },
   /** Tarama bu arada iptal edildiyse veya yenisi başladıysa yok sayılır. */
   scanStep: (startedAt: number, stage: ScanStage, percent: number, lines: string[]) =>
     update((d) =>
@@ -251,7 +428,10 @@ export const actions = {
     ),
   scanFail: (startedAt: number, error: NonNullable<Scan["error"]>) =>
     update((d) => (d.scan?.startedAt !== startedAt || d.scan.done ? d : { ...d, scan: { ...d.scan, error } })),
-  retryScan: () => update((d) => (d.scan?.error ? { ...d, scan: { ...d.scan, error: undefined, startedAt: Date.now(), stage: "queued", percent: 0, log: [] } } : d)),
+  retryScan() {
+    update((d) => (d.scan?.error ? { ...d, scan: { ...d.scan, error: undefined, startedAt: Date.now(), stage: "queued", percent: 0, log: [] } } : d));
+    void save("POST", "scan/retry");
+  },
   finishLiveScan: (startedAt: number, profile: Candidate) =>
     update((d) =>
       d.scan?.startedAt !== startedAt || d.scan.done
@@ -273,26 +453,39 @@ export const actions = {
         ? { ...d, scan: { ...d.scan, done: true, live: true, replay: undefined } }
         : { ...d, profile: null, publicProfile: d.publicProfile && !d.profile, scan: { ...d.scan, done: true, previous: undefined }, notices: notify(d.notices, { to: "candidate", kind: "scanDone" }) }
     ),
-  cancelScan: () => update((d) => (d.scan?.done ? d : { ...d, scan: d.scan?.previous ?? null })),
-  setPublicProfile: (on: boolean) => update((d) => ({ ...d, publicProfile: on })),
+  cancelScan() {
+    update((d) => (d.scan?.done ? d : { ...d, scan: d.scan?.previous ?? null }));
+    void save("DELETE", "scan");
+  },
+  setPublicProfile(on: boolean) {
+    update((d) => ({ ...d, publicProfile: on }));
+    void save("PUT", "public", { on });
+  },
 
-  addNote: (candidateId: string, text: string) =>
-    update((d) => ({ ...d, notes: [{ id: uid(), candidateId, text: text.trim(), at: Date.now() }, ...d.notes] })),
-  removeNote: (id: string) => update((d) => ({ ...d, notes: d.notes.filter((n) => n.id !== id) })),
+  addNote(candidateId: string, text: string) {
+    update((d) => ({ ...d, notes: [{ id: uid(), candidateId, text: text.trim(), at: Date.now() }, ...d.notes] }));
+    void save("POST", "notes", { candidateId, text });
+  },
+  removeNote(id: string) {
+    update((d) => ({ ...d, notes: d.notes.filter((n) => n.id !== id) }));
+    void save("DELETE", `notes/${id}`);
+  },
 
-  sendMessage: (appId: string, from: Role, text: string) =>
+  sendMessage(appId: string, from: Role, text: string) {
+    if (!text.trim()) return;
     update((d) =>
-      !text.trim() || !d.applications.some((a) => a.id === appId)
+      !d.applications.some((a) => a.id === appId)
         ? d
         : { ...d, messages: [...d.messages, { id: uid(), appId, from, text: text.trim(), at: Date.now(), read: false }] }
-    ),
+    );
+    void save("POST", `applications/${appId}/messages`, { text });
+  },
   /** Karşı tarafın yazdıkları, konuşma açılınca okunmuş sayılır. */
-  readThread: (appId: string, reader: Role) =>
-    update((d) =>
-      d.messages.some((m) => m.appId === appId && m.from !== reader && !m.read)
-        ? { ...d, messages: d.messages.map((m) => (m.appId === appId && m.from !== reader ? { ...m, read: true } : m)) }
-        : d
-    ),
+  readThread(appId: string, reader: Role) {
+    if (!db.messages.some((m) => m.appId === appId && m.from !== reader && !m.read)) return;
+    update((d) => ({ ...d, messages: d.messages.map((m) => (m.appId === appId && m.from !== reader ? { ...m, read: true } : m)) }));
+    void save("POST", `applications/${appId}/read`);
+  },
 
   startTour: () =>
     update((d) => {
@@ -310,10 +503,20 @@ export const actions = {
       const real = d.scan?.live && !d.scan.error && d.scan.startedAt >= startedAt ? { scan: d.scan, profile: d.profile } : (d.tour.real ?? null);
       return { ...stateAt(step, seed(startedAt), real, startedAt), tour: { step, startedAt, base, real } };
     }),
-  endTour: () => update((d) => d.tour?.base ?? d),
+  endTour() {
+    update((d) => d.tour?.base ?? d);
+    void refresh();
+  },
 
-  markRead: (role: Role, id?: string) =>
-    update((d) => ({ ...d, notices: d.notices.map((n) => (n.to === role && (!id || n.id === id) ? { ...n, read: true } : n)) })),
+  markRead(role: Role, id?: string) {
+    update((d) => ({ ...d, notices: d.notices.map((n) => (n.to === role && (!id || n.id === id) ? { ...n, read: true } : n)) }));
+    void save("POST", "notices/read", { id: id ?? null });
+  },
 
-  reset: () => commit(seed()),
+  dismissFailure: () => setSync({ failed: null }),
+
+  /** Yalnızca örnek veriler sıfırlanır; hesaptaki kayıtlara dokunmaz. */
+  reset: () => {
+    if (!getAccount()) commit(seed());
+  },
 };

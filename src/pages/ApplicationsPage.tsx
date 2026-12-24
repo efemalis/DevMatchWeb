@@ -74,6 +74,7 @@ function SlotPicker({ app, onConfirmed }: { app: Application; onConfirmed: () =>
   const db = useDb();
   const [picked, setPicked] = useState<number | null>(null);
   const [taken, setTaken] = useState(false);
+  const [saving, setSaving] = useState(false);
   const { status, slots, note, chosen } = app.interview!;
   const busy = busySlots(db, app.id);
 
@@ -106,10 +107,13 @@ function SlotPicker({ app, onConfirmed }: { app: Application; onConfirmed: () =>
       <div className="mt-6 flex flex-wrap gap-2">
         <button
           type="button"
-          disabled={picked === null}
-          onClick={() => {
+          disabled={picked === null || saving}
+          onClick={async () => {
             if (picked === null) return;
-            if (actions.chooseSlot(app.id, picked)) onConfirmed();
+            setSaving(true);
+            const ok = await actions.chooseSlot(app.id, picked);
+            setSaving(false);
+            if (ok) onConfirmed();
             else {
               setTaken(true);
               setPicked(null);

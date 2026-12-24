@@ -145,11 +145,11 @@ export const findSkill = (name: string) => BY_NAME.get(lower(name));
 /** İlanda veya CV'de serbest yazılan adı sözlükteki adla eşler. */
 export const canonical = (name: string) => findSkill(name)?.name ?? name.trim();
 
-const VENDORED = /(^|\/)(node_modules|vendor|dist|build|bin|obj|out|target|\.next|\.dart_tool|Pods|packages\/[^/]+\.\d[^/]*|venv|\.venv|site-packages|__pycache__|third_party|Library)\//;
+export const VENDORED = /(^|\/)(node_modules|vendor|dist|build|bin|obj|out|target|\.next|\.dart_tool|Pods|packages\/[^/]+\.\d[^/]*|venv|\.venv|site-packages|__pycache__|third_party|Library)\//;
 export const isVendored = (path: string) => VENDORED.test(path);
 
 /** Okunacak dosyalar: [kalıp, repo başına en çok kaç tane]. Kök dizine yakın olan önce gelir. */
-const PICKS: [RegExp, number][] = [
+export const PICKS: [RegExp, number][] = [
   [PROJ, 5], [PKG, 3], [PUB, 2], [PY, 2], [GO, 1], [JVM, 2], [GEM, 1], [PHP, 1], [RUST, 1],
   [DOCKERFILE, 2], [COMPOSE, 1], [CI, 2], [SQL, 2], [TF, 1],
   [/(^|\/)(k8s|kubernetes|deploy(ments?)?|helm|manifests?)\/.*\.ya?ml$/, 2],

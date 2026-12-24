@@ -38,6 +38,10 @@ export default function JobPage() {
   const me = findCandidate(db, ME)!;
   const facts = [job.team, job.location, job.workMode, job.employment, job.seniority, job.salary].filter(Boolean);
 
+  // Mobilden açılan ilanlarda bu alanlar boştur.
+  const expectations = [...job.expectations, job.education].filter(Boolean);
+  const conditions = [...job.conditions, ...job.benefits];
+
   return (
     <>
       <Link to="/ilanlar" className="mb-5 inline-flex items-center gap-2 text-sm text-muted transition hover:text-fg">
@@ -52,8 +56,8 @@ export default function JobPage() {
         {scanned && <ScoreWell label={t("job.yourMatch")} score={matchJob(me, job).score} />}
         <div className="glass flex flex-col overflow-hidden rounded-[30px] p-6 sm:p-8">
           <canvas ref={canvasRef} className="t-confetti-canvas" aria-hidden="true" />
-          <p className="max-w-2xl text-[17px] leading-relaxed text-fg">{job.summary}</p>
-          <p className="mt-4 text-sm leading-relaxed text-muted">{facts.join("  ·  ")}</p>
+          {job.summary && <p className="mb-4 max-w-2xl text-[17px] leading-relaxed text-fg">{job.summary}</p>}
+          <p className="text-sm leading-relaxed text-muted">{facts.join("  ·  ")}</p>
           <div className="mt-auto flex pt-8"><ApplyButton jobId={job.id} canvasRef={canvasRef} /></div>
         </div>
       </div>
@@ -65,14 +69,14 @@ export default function JobPage() {
         </div>
       )}
 
-      <div className="glass mt-5 grid gap-x-12 gap-y-9 rounded-[30px] p-6 sm:p-8 md:grid-cols-2">
+      {(!scanned || expectations.length > 0 || conditions.length > 0 || job.about) && <div className="glass mt-5 grid gap-x-12 gap-y-9 rounded-[30px] p-6 sm:p-8 md:grid-cols-2">
         {!scanned && (
           <Section title={t("match.criteria")}><p className="text-sm text-soft">{job.stack.join("  ·  ")}</p></Section>
         )}
-        <Section title={t("job.expect")}><Bullets items={[...job.expectations, job.education].filter(Boolean)} /></Section>
-        <Section title={t("job.conditions")}><Bullets items={[...job.conditions, ...job.benefits]} /></Section>
-        <Section title={t("job.about")}><p className="text-sm leading-relaxed text-soft">{job.about}</p></Section>
-      </div>
+        {expectations.length > 0 && <Section title={t("job.expect")}><Bullets items={expectations} /></Section>}
+        {conditions.length > 0 && <Section title={t("job.conditions")}><Bullets items={conditions} /></Section>}
+        {job.about && <Section title={t("job.about")}><p className="text-sm leading-relaxed text-soft">{job.about}</p></Section>}
+      </div>}
     </>
   );
 }

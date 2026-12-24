@@ -324,7 +324,6 @@ const M = {
   "au.codeLabel": ["Doğrulama kodu", "Verification code"],
   "au.codeRefresh": ["Kodu yenile", "New code"],
   "au.or": ["veya", "or"],
-  "au.github": ["GitHub ile devam et", "Continue with GitHub"],
   "au.noAccount": ["Hesabın yok mu?", "No account?"],
   "au.hasAccount": ["Hesabın var mı?", "Have an account?"],
   "au.forgot": ["Şifremi unuttum", "Forgot password"],
@@ -451,6 +450,23 @@ const M = {
   "bd.s3": ["Kopyaladığın kodu aynı repodaki README.md dosyasına yapıştır.", "Paste the copied code into README.md in the same repo."],
   "bd.download": ["Rozeti indir", "Download badge"],
   "bd.copy": ["README kodunu kopyala", "Copy README code"],
+
+  "acc.fullName": ["Ad soyad", "Full name"],
+  "acc.errName": ["En az 2 karakter gir.", "Enter at least 2 characters."],
+  "acc.wrong": ["E-posta veya şifre hatalı.", "Wrong email or password."],
+  "acc.exists": ["Bu e-posta adresiyle bir hesap var.", "An account with this email already exists."],
+  "acc.authOffline": ["Sunucuya ulaşılamadı. DevMatch.Api çalışmıyor olabilir; örnek verilerle gezebilirsin.", "Couldn't reach the server. DevMatch.Api may not be running; you can still explore with sample data."],
+  "acc.authFailed": ["Sunucu isteği tamamlayamadı. Biraz sonra yeniden dene.", "The server couldn't complete the request. Try again in a moment."],
+  "acc.sample": ["Hesap açmadan örnekle gez", "Explore with sample data"],
+  "acc.loading": ["Kayıtların getiriliyor…", "Loading your records…"],
+  "acc.offline": ["Sunucuya ulaşılamadı", "Couldn't reach the server"],
+  "acc.offlineHint": ["DevMatch.Api'nin çalıştığından emin ol. Kayıtların sunucuda güvende.", "Make sure DevMatch.Api is running. Your records are safe on the server."],
+  "acc.reportOffline": ["Rapor şu anda açılamıyor. Biraz sonra yeniden dene.", "The report can't be opened right now. Try again in a moment."],
+  "acc.lost": ["Sunucu bağlantısı koptu, yeniden deneniyor.", "Connection to the server was lost. Retrying."],
+  "acc.failed": ["Değişiklik kaydedilemedi.", "Your change couldn't be saved."],
+  "acc.jobFailed": ["İlan yayınlanamadı. Yazdıkların duruyor, yeniden deneyebilirsin.", "The job couldn't be published. Your text is still here, so you can try again."],
+  "acc.stored": ["{name} hesabıyla giriş yaptın. Kayıtların DevMatch sunucusunda saklanır.", "You're signed in as {name}. Your records are stored on the DevMatch server."],
+  "acc.scanPrivacy": ["CV dosyan bu tarayıcıda okunur ve gönderilmez. İçinden çıkarılan iddialar hesabına kaydedilir; başvurduğun şirketler görür. Repoları sunucu, GitHub'ın herkese açık adreslerinden okur.", "Your CV file is read in this browser and never sent. The claims found in it are saved to your account and shown to companies you apply to. The server reads repos from GitHub's public endpoints."],
 } as const satisfies Record<string, readonly [string, string]>;
 
 export type MessageKey = keyof typeof M;

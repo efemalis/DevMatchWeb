@@ -60,6 +60,13 @@ export const DEFAULT_JOB_FORM: JobForm = {
   ],
 };
 
+/** Gerçek hesapta form boş başlar; örnek şirketin metinleri kimsenin ilanına karışmaz. */
+export const EMPTY_JOB_FORM: JobForm = {
+  ...DEFAULT_JOB_FORM,
+  departmentName: "", companyAbout: "", jobLocation: "", roleSummary: "", expectationsText: "", jobStackInput: "",
+  minEducation: "", salaryRange: "", workConditionsText: "", selectedBenefits: [],
+};
+
 export const parseStack = (text: string) => [...new Set(text.split(",").map((s) => s.trim()).filter(Boolean))];
 const lines = (text: string) => text.split("\n").map((l) => l.trim()).filter(Boolean);
 

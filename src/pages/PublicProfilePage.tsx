@@ -11,15 +11,41 @@ import { ME } from "../data/candidates";
 import { fmtSlot } from "../lib/dates";
 import { countStatuses, STATUSES } from "../lib/match";
 import { useT } from "../lib/prefs";
+import { ApiError, request } from "../lib/api";
 import { findCandidate, useDb } from "../lib/store";
+import type { Candidate } from "../types";
 import { hasTimeline } from "../lib/timeline";
+
+const ACCOUNT_ID = /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i;
+type Remote = { id: string; report: Candidate | null; status: "ready" | "private" | "offline" };
+
+/** Hesabı olan geliştiricinin yayına aldığı raporu sunucudan alır. */
+function useReport(id: string | undefined) {
+  const [remote, setRemote] = useState<Remote | null>(null);
+  useEffect(() => {
+    if (!id) return;
+    let current = true;
+    const done = (report: Candidate | null, status: Remote["status"]) => current && setRemote({ id, report, status });
+    request<Candidate>("GET", `web/reports/${id}`).then(
+      (report) => done(report, "ready"),
+      (e: unknown) => done(null, e instanceof ApiError && e.status === 404 ? "private" : "offline")
+    );
+    return () => {
+      current = false;
+    };
+  }, [id]);
+  return remote?.id === id ? remote : null;
+}
 
 /** Girişsiz açılan kanıt raporu. İletişim bilgisi ve ilan uyumu burada yer almaz. */
 export default function PublicProfilePage() {
   const { id } = useParams();
   const { t, lang } = useT();
   const db = useDb();
-  const candidate = findCandidate(db, id);
+  const local = findCandidate(db, id);
+  const wanted = !local && id && ACCOUNT_ID.test(id) ? id : undefined;
+  const remote = useReport(wanted);
+  const candidate = local ?? remote?.report ?? undefined;
   const hidden = id === ME && !(db.publicProfile && db.scan?.done);
   const [today] = useState(() => new Intl.DateTimeFormat(lang === "tr" ? "tr-TR" : "en-GB", { dateStyle: "long" }).format(Date.now()));
 
@@ -56,7 +82,10 @@ export default function PublicProfilePage() {
         </header>
 
         <main className="mt-10 print:mt-8">
-          {!candidate && <Empty title={t("cand.notFound")} />}
+          {!candidate && !wanted && <Empty title={t("cand.notFound")} />}
+          {!candidate && wanted && !remote && <p role="status" className="py-20 text-center text-sm text-muted">{t("acc.loading")}</p>}
+          {remote?.status === "private" && !candidate && <Empty title={t("rep.private")} hint={t("rep.privateHint")} />}
+          {remote?.status === "offline" && !candidate && <Empty title={t("acc.offline")} hint={t("acc.reportOffline")} />}
           {candidate && hidden && <Empty title={t("rep.private")} hint={t("rep.privateHint")} />}
           {candidate && counts && !hidden && (
             <article className="glass rounded-[36px] p-6 sm:p-10">

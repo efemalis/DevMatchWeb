@@ -1,9 +1,10 @@
 import { useState, type ReactNode } from "react";
 import { setPrefs, usePrefs, useT, type Theme } from "../../lib/prefs";
 import type { Lang } from "../../lib/i18n";
-import { actions } from "../../lib/store";
+import { actions, useDb } from "../../lib/store";
 import { SlidingTabs } from "../TransitionsUI";
 import GlassDialog from "../ui/GlassDialog";
+import { getAccount } from "../../lib/session";
 
 export function LangTabs() {
   const { lang } = usePrefs();
@@ -31,6 +32,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 export default function SettingsDialog({ onClose, onTour }: { onClose: () => void; onTour?: () => void }) {
   const { t } = useT();
   const { theme } = usePrefs();
+  const { account, tour } = useDb();
   const [reset, setReset] = useState<"idle" | "sure" | "done">("idle");
 
   return (
@@ -56,7 +58,8 @@ export default function SettingsDialog({ onClose, onTour }: { onClose: () => voi
             <button type="button" onClick={onTour} className="btn btn-ghost">{t("tour.start")}</button>
           </div>
         )}
-        <div className="flex flex-wrap items-center justify-between gap-4">
+        {account && <p className="text-[13px] leading-relaxed text-muted">{t("acc.stored", { name: account.name })}</p>}
+        {!account && !(tour && getAccount()) && <div className="flex flex-wrap items-center justify-between gap-4">
           <p className="max-w-[260px] text-[13px] leading-relaxed text-muted">{t("set.dataHint")}</p>
           <button
             type="button"
@@ -71,7 +74,7 @@ export default function SettingsDialog({ onClose, onTour }: { onClose: () => voi
           >
             {t(reset === "idle" ? "set.reset" : reset === "sure" ? "set.resetConfirm" : "set.resetDone")}
           </button>
-        </div>
+        </div>}
       </div>
     </GlassDialog>
   );

@@ -2,7 +2,7 @@ import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useT } from "../../lib/prefs";
-import { homeOf, setRole } from "../../lib/session";
+import { getAccount, homeOf, setRole } from "../../lib/session";
 import { actions, getDb } from "../../lib/store";
 import { TOUR_STEPS } from "../../lib/tour";
 
@@ -24,8 +24,10 @@ export function useTour() {
       show(step);
     },
     end: () => {
-      const { role } = TOUR_STEPS[getDb().tour?.step ?? 0];
+      // Sunumdan çıkınca hesap kendi rolüne döner.
+      const role = getAccount()?.role ?? TOUR_STEPS[getDb().tour?.step ?? 0].role;
       actions.endTour();
+      setRole(role);
       navigate(homeOf(role));
     },
   };

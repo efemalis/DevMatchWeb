@@ -9,7 +9,9 @@
     "lint": "oxlint",
     "test": "vitest run",
     "test:watch": "vitest",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "export-skills": "node scripts/export-skills.mjs",
+    "export-parity": "node scripts/export-parity.mjs"
   },
   "dependencies": {
     "@fontsource-variable/figtree": "^5.3.1",

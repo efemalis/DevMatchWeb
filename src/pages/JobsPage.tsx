@@ -94,7 +94,7 @@ function JobCard({ job, score, index, saved }: { job: Job; score: number | null;
           <h2 className="text-[21px] font-semibold leading-tight tracking-tight text-fg">
             <Link to={to} onClick={(e) => e.stopPropagation()}>{job.title}</Link>
           </h2>
-          <p className="mt-1 text-[13px] text-muted">{job.company} · {job.workMode}</p>
+          <p className="mt-1 text-[13px] text-muted">{[job.company, job.workMode].filter(Boolean).join(" · ")}</p>
         </div>
         <LikeButton liked={saved} onToggle={() => actions.toggleSavedJob(job.id)} />
       </div>

@@ -9,7 +9,20 @@ npm install
 npm run dev
 ```
 
-Site `http://localhost:5173` adresinde açılır. Hesap gerekmez, giriş ekranından şirket veya geliştirici tarafı seçilir.
+Site `http://localhost:5173` adresinde açılır. "Hesap açmadan örnekle gez" ile sunucu olmadan örnek verilerle denenir.
+
+### Gerçek hesaplarla
+
+Hesaplar ve kayıtlar [DevMatch.Api](https://github.com/efemalis/devmatch) üzerinden gelir, mobil uygulamayla aynı veritabanını kullanır. Sitenin kullandığı uçlar `web-api` dalında geliştirildi. SQL Server açıkken ayrı bir terminalde:
+
+```bash
+cd DevMatch/DevMatch.Api
+dotnet run
+```
+
+- API `http://localhost:5000` adresinde çalışır. Başka bir adres için `.env.local` dosyasına `VITE_API_URL=...` yazılır.
+- API ilk açılışta eksik tabloları veritabanına kendisi ekler.
+- Daha çok tarama için `DevMatch.Api/appsettings.Local.json` dosyasına `{"GitHub":{"Token":"..."}}` yazılır. Bu dosya git'e girmez. Yalnızca herkese açık repoları okuyabilen, ek yetkisi olmayan bir anahtar yeterlidir.
 
 | Komut | Ne yapar |
 | --- | --- |
@@ -17,6 +30,8 @@ Site `http://localhost:5173` adresinde açılır. Hesap gerekmez, giriş ekranı
 | `npm test` | Otomatik testler |
 | `npm run lint` | Kod denetimi |
 | `npm run build` | Tür denetimi ve yayın paketi |
+| `npm run export-skills` | Teknoloji kurallarını API'ye aktarır |
+| `npm run export-parity` | API'nin eşdeğerlik testleri için örnek sonuç üretir |
 
 ## Kanıt kuralları
 
@@ -24,7 +39,7 @@ Site `http://localhost:5173` adresinde açılır. Hesap gerekmez, giriş ekranı
 - `.csproj`, `package.json`, `Dockerfile` gibi proje dosyalarına bakılır. README kanıt sayılmaz.
 - Her iddia dört durumdan birini alır: Doğrulandı, Kısmen doğrulandı, Public kanıt yok, Doğrulanamaz.
 - Kapalı kaynak veya sayısal iddialar puanı düşürmez.
-- Aynı dosyalar her zaman aynı sonucu verir. Teknoloji kuralları `src/lib/skills.ts` dosyasındadır.
+- Aynı dosyalar her zaman aynı sonucu verir. Teknoloji kuralları `src/lib/skills.ts` dosyasındadır; değişince `npm run export-skills` çalıştırılır, çünkü hesaplı taramayı API aynı kurallarla yapar.
 
 ## Yapı
 
@@ -37,8 +52,8 @@ Site `http://localhost:5173` adresinde açılır. Hesap gerekmez, giriş ekranı
 
 ## Şu anki sınırlar
 
-- `DevMatch.Api` henüz bağlı değil. Kayıtlar yalnızca tarayıcıda durur, `src/lib/store.ts` API ile değişecek tek yerdir.
-- GitHub girişsiz kullanımda saatte 60 istek verir; bu, saatte yaklaşık 3 yeni tarama demektir. Bir taramada en çok 8 repo okunur.
-- CV tarayıcıda okunur, hiçbir yere gönderilmez. Resim olarak taranmış PDF'ler okunamaz.
+- GitHub anahtarı yoksa saatte 60 istek verir; bu, saatte yaklaşık 3 yeni tarama demektir. Anahtarla sınır saatte 5000 istektir. Bir taramada en çok 8 repo okunur.
+- GitHub hesabının kullanıcıya ait olduğu henüz doğrulanmaz.
+- CV dosyası tarayıcıda okunur ve gönderilmez. Hesapla taramada yalnızca CV'den çıkarılan teknoloji iddiaları sunucuya gider. Resim olarak taranmış PDF'ler okunamaz.
 
 React, TypeScript, Vite ve Tailwind CSS ile geliştirildi.

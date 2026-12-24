@@ -47,9 +47,9 @@ export default function CommandPalette({ commands, onClose }: { commands: Comman
         </form>
         <hr className="hairline my-2 shrink-0" />
         <div className="scroll-thin min-h-0 overflow-y-auto">
-          {matches.map((c) => (
+          {matches.map((c, i) => (
             <button
-              key={c.label}
+              key={`${i}:${c.label}`}
               type="button"
               onClick={c.run}
               className="group flex w-full cursor-pointer items-center justify-between rounded-2xl px-4 py-3 text-left text-sm text-soft transition hover:bg-tint/[0.08] hover:text-fg"

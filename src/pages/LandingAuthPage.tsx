@@ -1,6 +1,6 @@
 // src/pages/LandingAuthPage.tsx
 import React, { useEffect, useRef, useState } from "react";
-import { ArrowRight, CalendarDays, FileCode2, Layers, Play, RefreshCw, ShieldCheck } from "lucide-react";
+import { ArrowRight, CalendarDays, Compass, FileCode2, Layers, Play, RefreshCw, ShieldCheck } from "lucide-react";
 import { Navigate, useNavigate } from "react-router-dom";
 import {
   DissolveInput,
@@ -13,10 +13,11 @@ import {
 } from "../components/TransitionsUI";
 import { useTour } from "../components/shell/TourBar";
 import Logo from "../components/ui/Logo";
+import { ApiError, login, register } from "../lib/api";
 import { pointerLight } from "../lib/pointerLight";
 import { setPrefs, useT } from "../lib/prefs";
-import { homeOf, setRole as openSession, useRole } from "../lib/session";
-import { useDb } from "../lib/store";
+import { homeOf, setAccount, setRole as openSession, useRole } from "../lib/session";
+import { openAccount, useDb } from "../lib/store";
 import { tourPath } from "../lib/tour";
 
 const MODULES = [
@@ -54,7 +55,9 @@ export default function LandingAuthPage() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [extraField, setExtraField] = useState("");
+  const [name, setName] = useState("");
+  const [github, setGithub] = useState("");
+  const [serverError, setServerError] = useState<"acc.authOffline" | "acc.authFailed" | null>(null);
 
   // Bot Koruması (Spinning Counter)
   const [securityCode, setSecurityCode] = useState<string>(() => generateRandomCode());
@@ -63,6 +66,7 @@ export default function LandingAuthPage() {
   const [emailErrorText, setEmailErrorText] = useState("");
   const [passwordErrorText, setPasswordErrorText] = useState("");
 
+  const nameShakeRef = useRef<InputShakeHandle>(null);
   const emailShakeRef = useRef<InputShakeHandle>(null);
   const passwordShakeRef = useRef<InputShakeHandle>(null);
   const captchaShakeRef = useRef<InputShakeHandle>(null);
@@ -75,9 +79,11 @@ export default function LandingAuthPage() {
     captchaShakeRef.current?.cancel();
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (authStatus !== "idle") return;
+    setServerError(null);
+    if (!isLogin && name.trim().length < 2) return nameShakeRef.current?.trigger();
 
     const cleanEmail = email.trim().toLowerCase();
     const isValidFormat = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail);
@@ -89,9 +95,9 @@ export default function LandingAuthPage() {
       return;
     }
 
-    // 2. ŞİRKET YETKİLİSİ DOMAIN KONTROLÜ
+    // 2. ŞİRKET YETKİLİSİ DOMAIN KONTROLÜ (yalnızca kayıtta; mobilde açılmış hesaplar girebilir)
     const domain = cleanEmail.split("@")[1];
-    if (role === "company" && PERSONAL_EMAIL_DOMAINS.includes(domain)) {
+    if (!isLogin && role === "company" && PERSONAL_EMAIL_DOMAINS.includes(domain)) {
       setEmailErrorText(t("au.errDomain", { domain }));
       emailShakeRef.current?.trigger();
       return;
@@ -112,18 +118,34 @@ export default function LandingAuthPage() {
       return;
     }
 
-    // 5. TÜM KONTROLLER GEÇTİ -> ANİMASYONU OYNAT VE 2. SAYFAYA (MainPage) GEÇ!
+    // 5. TÜM KONTROLLER GEÇTİ -> SUNUCUYA SOR, SONRA HESABIN ANA SAYFASINA GEÇ
     setAuthStatus("verifying");
-    window.setTimeout(() => {
+    try {
+      const account = isLogin
+        ? await login(cleanEmail, password)
+        : await register({ name: name.trim(), email: cleanEmail, password, role, github: role === "candidate" ? github.trim().replace(/^@/, "") : "" });
       setAuthStatus("success");
       window.setTimeout(() => {
-        enter();
+        // Hangi sekme seçili olursa olsun hesabın kendi rolü geçerlidir.
+        setAccount(account);
+        openAccount();
+        navigate(homeOf(account.role), { replace: true });
       }, 700);
-    }, 900);
+    } catch (error) {
+      setAuthStatus("idle");
+      const status = error instanceof ApiError ? error.status : -1;
+      if (status === 401) {
+        setPasswordErrorText(t("acc.wrong"));
+        passwordShakeRef.current?.trigger();
+      } else if (status === 400 && !isLogin) {
+        setEmailErrorText(t("acc.exists"));
+        emailShakeRef.current?.trigger();
+      } else setServerError(status === 0 ? "acc.authOffline" : "acc.authFailed");
+    }
   };
 
   const handleForgot = () => {
-    // TODO: DevMatch.Api bağlanınca sıfırlama isteği gönderilecek.
+    // TODO: API'de şifre sıfırlama ucu yok; eklenince istek buradan gönderilecek.
     setEmailErrorText(
       email.includes("@")
         ? t("au.forgotSoon")
@@ -132,7 +154,8 @@ export default function LandingAuthPage() {
     emailShakeRef.current?.trigger();
   };
 
-  const enter = () => {
+  /** Hesap açmadan, bu tarayıcıdaki örnek verilerle gezer. */
+  const enterSample = () => {
     openSession(role);
     navigate(homeOf(role), { replace: true });
   };
@@ -140,6 +163,7 @@ export default function LandingAuthPage() {
   const isLogin = mode === "login";
   const switchMode = () => {
     setMode(isLogin ? "register" : "login");
+    setServerError(null);
     refreshSecurityCode();
   };
 
@@ -204,12 +228,13 @@ export default function LandingAuthPage() {
 
           <form onSubmit={handleSubmit} noValidate className="space-y-1">
             {!isLogin && (
+              <InputShake ref={nameShakeRef} message={t("acc.errName")}>
+                <DissolveInput value={name} onChange={setName} placeholder={t(role === "company" ? "au.companyName" : "acc.fullName")} />
+              </InputShake>
+            )}
+            {!isLogin && role === "candidate" && (
               <div className="t-input !mb-6">
-                <DissolveInput
-                  value={extraField}
-                  onChange={setExtraField}
-                  placeholder={t(role === "company" ? "au.companyName" : "au.githubName")}
-                />
+                <DissolveInput value={github} onChange={setGithub} placeholder={t("au.githubName")} />
               </div>
             )}
 
@@ -273,17 +298,17 @@ export default function LandingAuthPage() {
               )}
             </button>
 
+            {serverError && <p role="alert" className="pt-3 text-center text-[13px] leading-relaxed text-(--danger)">{t(serverError)}</p>}
+
             <div className="flex items-center gap-4 py-3 text-[13px] text-muted">
               <hr className="hairline flex-1" />
               {t("au.or")}
               <hr className="hairline flex-1" />
             </div>
 
-            <button type="button" onClick={enter} className="btn btn-ghost h-12 w-full text-sm">
-              <svg aria-hidden="true" className="w-4 h-4 fill-current" viewBox="0 0 24 24">
-                <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z" />
-              </svg>
-              {t("au.github")}
+            <button type="button" onClick={enterSample} disabled={authStatus !== "idle"} className="btn btn-ghost h-12 w-full text-sm">
+              <Compass className="h-4 w-4" />
+              {t("acc.sample")}
             </button>
           </form>
 

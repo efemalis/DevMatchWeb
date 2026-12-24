@@ -4,6 +4,7 @@ import {
   AVAILABLE_BENEFITS,
   DEFAULT_JOB_FORM,
   EMPLOYMENT_TYPES,
+  EMPTY_JOB_FORM,
   SENIORITY,
   WORK_MODES,
   buildJob,
@@ -11,7 +12,7 @@ import {
   type JobForm,
 } from "../../lib/jobForm";
 import { useT } from "../../lib/prefs";
-import { actions } from "../../lib/store";
+import { actions, useDb } from "../../lib/store";
 import {
   DissolveInput,
   InputShake,
@@ -75,7 +76,9 @@ export default function JobFormDialog({
   onPublished: (jobId: string) => void;
 }) {
   const { t } = useT();
-  const [form, setForm] = useState<JobForm>(DEFAULT_JOB_FORM);
+  const { account } = useDb();
+  const [form, setForm] = useState<JobForm>(account ? EMPTY_JOB_FORM : DEFAULT_JOB_FORM);
+  const [failed, setFailed] = useState(false);
   const [step, setStep] = useState<Step>("step1");
   const [status, setStatus] = useState<"idle" | "saving" | "done">("idle");
   const titleRef = useRef<InputShakeHandle>(null);
@@ -103,13 +106,19 @@ export default function JobFormDialog({
       return;
     }
     setStatus("saving");
-    window.setTimeout(() => {
-      const id = actions.publishJob(buildJob(form));
+    setFailed(false);
+    window.setTimeout(async () => {
+      const id = await actions.publishJob(buildJob(form));
+      if (id === null) {
+        setStatus("idle");
+        return setFailed(true);
+      }
       setStatus("done");
       window.setTimeout(() => {
         setStatus("idle");
         setStep("step1");
-        set("jobTitleInput", "");
+        if (account) setForm(EMPTY_JOB_FORM);
+        else set("jobTitleInput", "");
         onClose();
         onPublished(id);
       }, 700);
@@ -199,6 +208,7 @@ export default function JobFormDialog({
           </div>
         )}
 
+        {failed && <p role="alert" className="text-sm text-(--danger)">{t("acc.jobFailed")}</p>}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex gap-2">
             {step !== "step1" && (

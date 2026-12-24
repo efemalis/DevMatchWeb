@@ -106,6 +106,8 @@ export interface Job {
   benefits: string[];
   weights: Weights;
   createdAt: number;
+  /** Hesapta sunucu bildirir: ilan giriş yapan şirketin. */
+  owned?: boolean;
 }
 
 export type Stage = "applied" | "reviewing" | "interview" | "offer";
@@ -115,6 +117,8 @@ export interface Interview {
   slots: number[];
   note: string;
   chosen?: number;
+  /** Hesapta sunucu bildirir: önerilen saatlerden bu arada dolanlar. */
+  busy?: number[];
 }
 
 export interface Application {

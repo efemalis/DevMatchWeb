@@ -4,12 +4,13 @@ import { ME } from "../../data/candidates";
 import { usePrefs, useT, setPrefs } from "../../lib/prefs";
 import { SCAN_MS } from "../../lib/scan";
 import { syncScan } from "../../lib/scanRunner";
-import { homeOf, setRole, useRole } from "../../lib/session";
-import { actions, findCandidate, isCompanyJob, useDb } from "../../lib/store";
+import { getAccount, homeOf, setRole, useRole } from "../../lib/session";
+import { actions, findCandidate, isCompanyJob, signOut, useDb, useSync } from "../../lib/store";
 import { tourPath } from "../../lib/tour";
 import type { Role } from "../../types";
 import CommandPalette, { type Command } from "../match/CommandPalette";
 import JobFormDialog from "../match/JobFormDialog";
+import { Connecting, SyncNotice } from "./AccountStatus";
 import { MobileNav, NAV, Sidebar } from "./Navigation";
 import NotificationsDialog from "./NotificationsDialog";
 import SettingsDialog from "./SettingsDialog";
@@ -22,7 +23,10 @@ export interface ShellContext {
 
 export default function Shell() {
   const role = useRole();
+  const { account } = useDb();
+  const { ready } = useSync();
   if (!role) return <Navigate to="/" replace />;
+  if (account && !ready) return <Connecting />;
   return <Frame key={role} role={role} />;
 }
 
@@ -70,14 +74,15 @@ function Frame({ role }: { role: Role }) {
   // Tarama hangi sayfada olursa olsun sürer; örnek taramanın süresi dolunca tamamlanır.
   const { scan } = db;
   useEffect(() => {
-    syncScan(scan);
+    syncScan(db.account ? null : scan); // Hesapta taramayı sunucu yapar.
     if (!scan || scan.live || scan.done) return;
     const timer = window.setTimeout(actions.finishScan, Math.max(0, scan.startedAt + SCAN_MS - Date.now()) + 20);
     return () => window.clearTimeout(timer);
-  }, [scan]);
+  }, [scan, db.account]);
 
   const logout = () => {
-    setRole(null);
+    if (getAccount()) signOut();
+    else setRole(null);
     navigate("/");
   };
 
@@ -130,6 +135,7 @@ function Frame({ role }: { role: Role }) {
         </main>
       </div>
 
+      <SyncNotice />
       {db.tour && <TourBar step={db.tour.step} />}
       {dialog === "settings" && (
         <SettingsDialog
