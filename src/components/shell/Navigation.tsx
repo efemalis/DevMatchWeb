@@ -112,6 +112,7 @@ export function Sidebar(p: NavProps) {
   const { t } = useT();
   const { pathname } = useLocation();
   const { job, companyJobs } = useJobFilter();
+  const { t: text } = useT();
   const target = JOB_PAGES.includes(pathname) ? pathname : "/adaylar";
   const query = job ? `?job=${job.id}` : "";
 
@@ -151,7 +152,7 @@ export function Sidebar(p: NavProps) {
             </button>
           </div>
           <div className="scroll-thin min-h-0 flex-1 overflow-y-auto">
-            {[{ id: "", title: t("nav.allJobs") }, ...companyJobs].map((j) => {
+            {[{ id: "", title: t("nav.allJobs"), closed: false }, ...companyJobs].map((j) => {
               const active = (job?.id ?? "") === j.id && JOB_PAGES.includes(pathname);
               return (
                 <Link
@@ -161,6 +162,7 @@ export function Sidebar(p: NavProps) {
                   className={`block truncate px-7 py-2 text-sm transition ${active ? "font-medium text-fg" : "text-muted hover:text-fg"}`}
                 >
                   {j.title}
+                  {j.closed && <span className="text-faint"> ({text("job.closed")})</span>}
                 </Link>
               );
             })}
@@ -237,7 +239,7 @@ export function MobileJobSelect() {
     >
       <option value="">{t("nav.allJobs")}</option>
       {companyJobs.map((j) => (
-        <option key={j.id} value={j.id}>{j.title}</option>
+        <option key={j.id} value={j.id}>{j.title}{j.closed ? ` (${t("job.closed")})` : ""}</option>
       ))}
     </select>
   );

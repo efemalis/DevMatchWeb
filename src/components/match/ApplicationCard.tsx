@@ -4,7 +4,7 @@ import { fmtAgo } from "../../lib/dates";
 import { countStatuses, scoreOf, topSkills } from "../../lib/match";
 import { pointerLight } from "../../lib/pointerLight";
 import { useT } from "../../lib/prefs";
-import { actions, findCandidate, useDb } from "../../lib/store";
+import { actions, canInvite, findCandidate, useDb } from "../../lib/store";
 import type { Application, Job } from "../../types";
 import { EvidenceBar } from "../evidence/Status";
 import { useStatusText } from "../process/ApplicationStatus";
@@ -33,7 +33,6 @@ export default function ApplicationCard({
   const candidate = findCandidate(useDb(), app.candidateId)!;
   const score = scoreOf(candidate, job);
   const to = `/adaylar/${candidate.id}?job=${job.id}`;
-  const canInvite = (app.stage === "applied" || app.stage === "reviewing") || app.interview?.status === "declined";
 
   return (
     <article
@@ -89,7 +88,7 @@ export default function ApplicationCard({
           >
             <Scale className="h-4 w-4" />
           </button>}
-          {canInvite && (
+          {canInvite(app) && (
             <button type="button" onClick={onInvite} className="btn btn-ghost h-9 px-4">
               {t(app.interview ? "inv.again" : "inv.title")}
             </button>

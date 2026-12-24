@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from "react";
 import { CANDIDATES, ME, MY_PROFILE } from "../data/candidates";
 import { COMPANY, seedApplications, seedJobs } from "../data/seed";
-import type { Application, Candidate, CvClaim, Interview, Job, Message, Note, Notice, Role, Scan, ScanStage, Stage, Weights } from "../types";
-import { ApiError, request } from "./api";
+import type { Application, Candidate, CvClaim, DirectInvite, Interview, Job, Message, Note, Notice, Role, Scan, ScanStage, Stage, Weights } from "../types";
+import { ApiError, request, type AccountInfo } from "./api";
 import { SCAN_MS } from "./scan";
 import { getAccount, setAccount } from "./session";
 import { stateAt, TOUR_STEPS, type RealScan } from "./tour";
@@ -15,11 +15,13 @@ import { stateAt, TOUR_STEPS, type RealScan } from "./tour";
 export interface Db {
   version: 2;
   /** Yalnızca hesapla girildiğinde. */
-  account?: { id: string; name: string; role: Role; github: string };
+  account?: AccountInfo & { id: string; role: Role; email: string };
   /** Hesapta: şirketin ilanlarına başvuranlar. Yoksa örnek adaylar kullanılır. */
   candidates?: Candidate[];
   jobs: Job[];
   applications: Application[];
+  /** Yalnızca hesapta; örnek veride mobil taraf yoktur. */
+  invites?: DirectInvite[];
   savedCandidates: string[];
   savedJobs: string[];
   notices: Notice[];
@@ -83,7 +85,7 @@ function readStorage(): string | null {
 function empty(): Db {
   const { id, name, role, github } = getAccount()!;
   return {
-    version: 2, account: { id, name, role, github }, candidates: [], jobs: [], applications: [], savedCandidates: [], savedJobs: [],
+    version: 2, account: { id, name, role, github, email: "", title: "", location: "" }, candidates: [], jobs: [], applications: [], savedCandidates: [], savedJobs: [],
     notices: [], scan: null, publicProfile: false, profile: null, notes: [], messages: [], tour: null,
   };
 }
@@ -211,6 +213,19 @@ async function save<T>(method: string, path: string, body?: unknown): Promise<{ 
   return result;
 }
 
+/** Genel hata şeridini kullanmadan yazar; olmazsa sunucunun açıklamasını (yoksa boş metin) döndürür. */
+async function direct(method: string, path: string, body: unknown): Promise<string | null> {
+  const account = getAccount();
+  if (!account) return "";
+  try {
+    await request(method, path, body, account.token);
+    return null;
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 401 && getAccount() === account) signOut();
+    return e instanceof ApiError ? e.message : "";
+  }
+}
+
 /** Kaydırıcı her adımda değil, durunca kaydeder. */
 let slider: { jobId: string; weights: Weights; timer: ReturnType<typeof setTimeout> } | null = null;
 function saveWeights(jobId: string, weights: Weights) {
@@ -287,6 +302,14 @@ function patchApp(d: Db, id: string, fn: (a: Application) => Application) {
   return d.applications.map((a) => (a.id === id ? fn(a) : a));
 }
 
+/** Saat önerilebilen başvuru: henüz daveti yok veya önerilen saatler uymadı. */
+export const canInvite = (app: Application) =>
+  app.stage === "applied" || app.stage === "reviewing" || (app.stage === "interview" && (!app.interview || app.interview.status === "declined"));
+
+/** İlanı sonradan kapanan duyurular gösterilmez; açılacak bir sayfaları kalmamıştır. */
+export const noticesOf = (d: Db, role: Role) =>
+  d.notices.filter((n) => n.to === role && (n.kind !== "newJob" || d.jobs.some((j) => j.id === n.jobId && !j.closed)));
+
 const toggle = (list: string[], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
 
 export const isCompanyJob = (job?: Job) => job?.owned ?? job?.company === COMPANY;
@@ -297,6 +320,7 @@ export const busySlots = (d: Db, exceptAppId?: string) =>
     ...d.applications
       .filter((a) => a.id !== exceptAppId && a.interview?.status === "confirmed" && isCompanyJob(d.jobs.find((j) => j.id === a.jobId)))
       .map((a) => a.interview!.chosen!),
+    ...(d.invites ?? []).flatMap((v) => v.slots.filter((s) => s.text === v.chosen && s.at).map((s) => s.at!)),
     ...(d.applications.find((a) => a.id === exceptAppId)?.interview?.busy ?? []),
   ]);
 
@@ -322,6 +346,18 @@ export const actions = {
     return id;
   },
 
+  /** Kaydedilemezse false döner. */
+  async updateJob(jobId: string, { title, team, about, summary, location, seniority, workMode, employment, salary, education, stack, expectations, conditions, benefits }: Omit<Job, "id" | "createdAt">): Promise<boolean> {
+    const patch = { title, team, about, summary, location, seniority, workMode, employment, salary, education, stack, expectations, conditions, benefits };
+    if (remote()) return (await save("PUT", `jobs/${jobId}`, patch)).ok;
+    update((d) => ({ ...d, jobs: d.jobs.map((j) => (j.id === jobId ? { ...j, ...patch } : j)) }));
+    return true;
+  },
+  setClosed(jobId: string, closed: boolean) {
+    update((d) => ({ ...d, jobs: d.jobs.map((j) => (j.id === jobId ? { ...j, closed } : j)) }));
+    void save("PUT", `jobs/${jobId}/closed`, { on: closed });
+  },
+
   setWeights(jobId: string, weights: Weights) {
     update((d) => ({ ...d, jobs: d.jobs.map((j) => (j.id === jobId ? { ...j, weights } : j)) }));
     saveWeights(jobId, weights);
@@ -332,7 +368,7 @@ export const actions = {
     update((d) => {
       const id = `${jobId}--${ME}`;
       const job = d.jobs.find((j) => j.id === jobId);
-      if (!job || !d.scan?.done || d.applications.some((a) => a.id === id)) return d;
+      if (!job || job.closed || !d.scan?.done || d.applications.some((a) => a.id === id)) return d;
       return {
         ...d,
         applications: [{ id, jobId, candidateId: ME, stage: "applied", createdAt: Date.now() }, ...d.applications],
@@ -342,12 +378,38 @@ export const actions = {
     void save("POST", `jobs/${jobId}/apply`);
   },
 
+  /** Sonuçlanmış başvuru geri çekilemez. */
+  withdraw(appId: string) {
+    update((d) => {
+      const app = d.applications.find((a) => a.id === appId);
+      if (!app || app.stage === "rejected") return d;
+      return {
+        ...d,
+        applications: d.applications.filter((a) => a.id !== appId),
+        messages: d.messages.filter((m) => m.appId !== appId),
+        notices: isCompanyJob(d.jobs.find((j) => j.id === app.jobId))
+          ? notify(d.notices, { to: "company", kind: "withdrawn", candidateId: app.candidateId, name: findCandidate(d, app.candidateId)?.name, jobId: app.jobId })
+          : d.notices,
+      };
+    });
+    void save("DELETE", `applications/${appId}`);
+  },
+
+  /** Başvurusuz davette saat seçer; saat dolduysa false döner. */
+  async chooseInvite(id: string, slot: string): Promise<boolean> {
+    return (await save("POST", `invites/${id}/choose`, { slot })).ok;
+  },
+  removeInvite(id: string) {
+    update((d) => ({ ...d, invites: d.invites?.filter((v) => v.id !== id) }));
+    void save("DELETE", `invites/${id}`);
+  },
+
   /** Mülakat aşamasına yalnızca davetle geçilir (bkz. invite). */
   moveStage(appId: string, stage: Exclude<Stage, "interview">) {
     update((d) => {
       const app = d.applications.find((a) => a.id === appId);
       if (!app || app.stage === stage) return d;
-      const cancelled = stage !== "offer" && app.interview && app.interview.status !== "declined";
+      const cancelled = stage !== "offer" && stage !== "rejected" && app.interview && app.interview.status !== "declined";
       return {
         ...d,
         applications: patchApp(d, appId, (a) => ({ ...a, stage, interview: stage === "offer" ? a.interview : undefined })),
@@ -512,6 +574,21 @@ export const actions = {
     update((d) => ({ ...d, notices: d.notices.map((n) => (n.to === role && (!id || n.id === id) ? { ...n, read: true } : n)) }));
     void save("POST", "notices/read", { id: id ?? null });
   },
+
+  /** Hatayı form kendisi gösterir. */
+  async updateAccount(info: AccountInfo): Promise<string | null> {
+    const account = getAccount();
+    if (!account) return "";
+    const problem = await direct("PUT", "web/account", info);
+    if (problem === null && getAccount() === account) {
+      setAccount({ ...account, name: info.name, github: info.github });
+      rev = "";
+      await refresh();
+    }
+    return problem;
+  },
+  changePassword: (oldPassword: string, newPassword: string) =>
+    direct("POST", "auth/change-password", { userId: getAccount()?.id, oldPassword, newPassword }),
 
   dismissFailure: () => setSync({ failed: null }),
 

@@ -1,14 +1,17 @@
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { CalendarPlus, ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import DirectInvites from "../components/process/DirectInvites";
 import PageHead from "../components/ui/PageHead";
 import { ME } from "../data/candidates";
 import { addDays, fmtMonth, fmtSlot, fmtTime, fmtWeekday, startOfDay } from "../lib/dates";
+import { downloadIcs } from "../lib/ics";
 import { useT } from "../lib/prefs";
 import { useRole } from "../lib/session";
 import { findCandidate, isCompanyJob, useDb } from "../lib/store";
 
 interface Entry {
+  id: string;
   at: number;
   confirmed: boolean;
   title: string;
@@ -27,6 +30,9 @@ export default function CalendarPage() {
   const company = useRole() === "company";
   const [month, setMonth] = useState(() => monthStart(Date.now()));
 
+  const direct = (db.invites ?? []).flatMap((v): Entry[] =>
+    v.slots.flatMap((s) => (s.at && (!v.chosen || s.text === v.chosen) ? [{ id: v.id, at: s.at, confirmed: Boolean(v.chosen), title: v.name, detail: v.role, to: company ? "/takvim#davetler" : "/basvurular#davetler" }] : []))
+  );
   const entries: Entry[] = db.applications
     .flatMap((app) => {
       const job = db.jobs.find((j) => j.id === app.jobId);
@@ -35,6 +41,7 @@ export default function CalendarPage() {
       if (company ? !isCompanyJob(job) : app.candidateId !== ME) return [];
       const confirmed = interview.status === "confirmed";
       return (confirmed ? [interview.chosen!] : interview.slots).map((at) => ({
+        id: app.id,
         at,
         confirmed,
         title: company ? (findCandidate(db, app.candidateId)?.name ?? "") : job.company,
@@ -42,6 +49,7 @@ export default function CalendarPage() {
         to: company ? `/adaylar/${app.candidateId}?job=${job.id}` : "/basvurular",
       }));
     })
+    .concat(direct)
     .sort((a, b) => a.at - b.at);
 
   const today = startOfDay(Date.now());
@@ -88,7 +96,7 @@ export default function CalendarPage() {
                   <div className="mt-1 flex flex-wrap justify-center gap-1 sm:block sm:space-y-1">
                     {list.map((e) => (
                       <Link
-                        key={e.to + e.at}
+                        key={e.id + e.at}
                         to={e.to}
                         title={`${fmtTime(e.at, lang)} ${e.title} · ${t(e.confirmed ? "cal.confirmed" : "cal.proposed")}`}
                         aria-label={`${fmtSlot(e.at, lang)}, ${e.title}, ${t(e.confirmed ? "cal.confirmed" : "cal.proposed")}`}
@@ -115,20 +123,32 @@ export default function CalendarPage() {
           )}
           <ul className="mt-3">
             {upcoming.map((e, i) => (
-              <li key={e.to + e.at}>
+              <li key={e.id + e.at}>
                 {i > 0 && <hr className="hairline" />}
                 <Link to={e.to} className="block py-4">
                   <span className="flex items-baseline justify-between gap-3 text-sm font-medium text-fg">
                     {fmtSlot(e.at, lang)}
                     <span className="text-[13px] font-normal text-muted">{t(e.confirmed ? "cal.confirmed" : "cal.proposed")}</span>
                   </span>
-                  <span className="mt-0.5 block text-[13px] text-soft">{e.title} · {e.detail}</span>
+                  <span className="mt-0.5 block text-[13px] text-soft">{[e.title, e.detail].filter(Boolean).join(" · ")}</span>
                 </Link>
+                {e.confirmed && (
+                  <button
+                    type="button"
+                    onClick={() => downloadIcs({ ...e, title: t("cal.event", { name: e.title }) })}
+                    className="-mt-2 mb-4 flex cursor-pointer items-center gap-2 text-[13px] text-muted transition hover:text-fg"
+                  >
+                    <CalendarPlus className="h-3.5 w-3.5" />
+                    {t("cal.add")}
+                    <span className="sr-only">: {e.title}, {fmtSlot(e.at, lang)}</span>
+                  </button>
+                )}
               </li>
             ))}
           </ul>
         </section>
       </div>
+      {company && <div className="mt-5"><DirectInvites role="company" /></div>}
     </>
   );
 }

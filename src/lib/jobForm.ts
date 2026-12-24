@@ -21,9 +21,10 @@ export interface JobForm {
   departmentName: string;
   companyAbout: string;
   jobTitleInput: string;
-  seniorityLevel: (typeof SENIORITY)[number];
-  workMode: (typeof WORK_MODES)[number];
-  employmentType: (typeof EMPLOYMENT_TYPES)[number];
+  /** Mobilden açılan ilanda seçilmemiş (boş) olabilir. */
+  seniorityLevel: (typeof SENIORITY)[number] | "";
+  workMode: (typeof WORK_MODES)[number] | "";
+  employmentType: (typeof EMPLOYMENT_TYPES)[number] | "";
   jobLocation: string;
   roleSummary: string;
   expectationsText: string;
@@ -69,6 +70,26 @@ export const EMPTY_JOB_FORM: JobForm = {
 
 export const parseStack = (text: string) => [...new Set(text.split(",").map((s) => s.trim()).filter(Boolean))];
 const lines = (text: string) => text.split("\n").map((l) => l.trim()).filter(Boolean);
+
+const known = <T extends string>(options: readonly T[], value: string): T | "" => options.find((o) => o === value) ?? "";
+
+/** Yayındaki ilanı düzenlemek için forma geri çevirir. */
+export const formOf = (job: Job): JobForm => ({
+  departmentName: job.team,
+  companyAbout: job.about,
+  jobTitleInput: job.title,
+  seniorityLevel: known(SENIORITY, job.seniority),
+  workMode: known(WORK_MODES, job.workMode),
+  employmentType: known(EMPLOYMENT_TYPES, job.employment),
+  jobLocation: job.location,
+  roleSummary: job.summary,
+  expectationsText: job.expectations.join("\n"),
+  jobStackInput: job.stack.join(", "),
+  minEducation: job.education,
+  salaryRange: job.salary,
+  workConditionsText: job.conditions.join("\n"),
+  selectedBenefits: job.benefits,
+});
 
 /** İlan her zaman giriş yapan şirket adına açılır. */
 export function buildJob(form: JobForm): Omit<Job, "id" | "createdAt"> {

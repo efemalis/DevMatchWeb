@@ -36,7 +36,7 @@ export default function GlassDialog({
         className={`glass glass-deep rise flex max-h-full w-full flex-col overflow-hidden rounded-[32px] outline-none ${width}`}
       >
         {canvasRef && <canvas ref={canvasRef} className="t-confetti-canvas" aria-hidden="true" />}
-        <header className="flex items-start justify-between gap-4 px-6 pb-5 pt-6 sm:px-8 sm:pt-7">
+        <div className="flex items-start justify-between gap-4 px-6 pb-5 pt-6 sm:px-8 sm:pt-7">
           <div className="min-w-0">
             <h2 className="text-xl font-semibold tracking-tight text-fg sm:text-2xl">{title}</h2>
             {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
@@ -44,7 +44,7 @@ export default function GlassDialog({
           <button type="button" onClick={onClose} aria-label={t("common.close")} className="btn btn-ghost btn-icon">
             <X className="h-4 w-4" />
           </button>
-        </header>
+        </div>
         <hr className="hairline mx-6 shrink-0 sm:mx-8" />
         <div className="scroll-thin min-h-0 flex-1 overflow-y-auto px-6 py-6 sm:px-8">{children}</div>
       </div>

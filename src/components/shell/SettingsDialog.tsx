@@ -3,7 +3,9 @@ import { setPrefs, usePrefs, useT, type Theme } from "../../lib/prefs";
 import type { Lang } from "../../lib/i18n";
 import { actions, useDb } from "../../lib/store";
 import { SlidingTabs } from "../TransitionsUI";
+import ConfirmButton from "../ui/ConfirmButton";
 import GlassDialog from "../ui/GlassDialog";
+import AccountForm from "./AccountForm";
 import { getAccount } from "../../lib/session";
 
 export function LangTabs() {
@@ -33,11 +35,24 @@ export default function SettingsDialog({ onClose, onTour }: { onClose: () => voi
   const { t } = useT();
   const { theme } = usePrefs();
   const { account, tour } = useDb();
-  const [reset, setReset] = useState<"idle" | "sure" | "done">("idle");
+  const [reset, setReset] = useState(false);
+  const [tab, setTab] = useState<"look" | "account">("look");
 
   return (
     <GlassDialog title={t("nav.settings")} onClose={onClose} width="max-w-lg">
-      <div className="space-y-5">
+      {account && (
+        <div className="mb-7">
+          <SlidingTabs<"look" | "account">
+            activeTab={tab}
+            onChange={setTab}
+            tabs={[
+              { id: "look", label: t("acc.tabLook") },
+              { id: "account", label: t("acc.tabAccount") },
+            ]}
+          />
+        </div>
+      )}
+      {account && tab === "account" ? <AccountForm account={account} /> : <div className="space-y-5">
         <Row label={t("set.theme")}>
           <SlidingTabs<Theme>
             activeTab={theme}
@@ -61,21 +76,20 @@ export default function SettingsDialog({ onClose, onTour }: { onClose: () => voi
         {account && <p className="text-[13px] leading-relaxed text-muted">{t("acc.stored", { name: account.name })}</p>}
         {!account && !(tour && getAccount()) && <div className="flex flex-wrap items-center justify-between gap-4">
           <p className="max-w-[260px] text-[13px] leading-relaxed text-muted">{t("set.dataHint")}</p>
-          <button
-            type="button"
-            disabled={reset === "done"}
-            onBlur={() => reset === "sure" && setReset("idle")}
-            onClick={() => {
-              if (reset === "idle") return setReset("sure");
-              actions.reset();
-              setReset("done");
-            }}
-            className="btn btn-ghost"
-          >
-            {t(reset === "idle" ? "set.reset" : reset === "sure" ? "set.resetConfirm" : "set.resetDone")}
-          </button>
+          {reset ? (
+            <p role="status" className="text-sm text-soft">{t("set.resetDone")}</p>
+          ) : (
+            <ConfirmButton
+              onConfirm={() => {
+                actions.reset();
+                setReset(true);
+              }}
+            >
+              {t("set.reset")}
+            </ConfirmButton>
+          )}
         </div>}
-      </div>
+      </div>}
     </GlassDialog>
   );
 }

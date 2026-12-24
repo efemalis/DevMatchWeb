@@ -56,6 +56,7 @@ export default function JobPage() {
         {scanned && <ScoreWell label={t("job.yourMatch")} score={matchJob(me, job).score} />}
         <div className="glass flex flex-col overflow-hidden rounded-[30px] p-6 sm:p-8">
           <canvas ref={canvasRef} className="t-confetti-canvas" aria-hidden="true" />
+          {job.closed && <p className="mb-4 text-sm text-(--tone-mid)">{t("job.closedHint")}</p>}
           {job.summary && <p className="mb-4 max-w-2xl text-[17px] leading-relaxed text-fg">{job.summary}</p>}
           <p className="text-sm leading-relaxed text-muted">{facts.join("  ·  ")}</p>
           <div className="mt-auto flex pt-8"><ApplyButton jobId={job.id} canvasRef={canvasRef} /></div>

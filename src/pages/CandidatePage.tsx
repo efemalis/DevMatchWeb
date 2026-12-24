@@ -9,13 +9,14 @@ import NotesPanel from "../components/match/NotesPanel";
 import QuestionList from "../components/match/QuestionList";
 import ScoreWell from "../components/match/ScoreWell";
 import { useStatusText } from "../components/process/ApplicationStatus";
+import RejectDialog from "../components/process/RejectDialog";
 import InviteDialog from "../components/process/InviteDialog";
 import { LikeButton, SlidingTabs } from "../components/TransitionsUI";
 import PageHead, { Empty } from "../components/ui/PageHead";
 import { fmtDaysAgo } from "../lib/dates";
 import { isScanned, matchJob } from "../lib/match";
 import { useT } from "../lib/prefs";
-import { actions, findCandidate, isCompanyJob, useDb } from "../lib/store";
+import { actions, canInvite, findCandidate, isCompanyJob, useDb } from "../lib/store";
 import { hasTimeline } from "../lib/timeline";
 
 const TABS = ["evidence", "match", "questions", "notes", "cv"] as const;
@@ -44,6 +45,7 @@ export default function CandidatePage() {
   };
   const [claimId, setClaimId] = useState<string>();
   const [inviting, setInviting] = useState(false);
+  const [rejecting, setRejecting] = useState(false);
 
   const apps = db.applications.filter((a) => a.candidateId === id && isCompanyJob(db.jobs.find((j) => j.id === a.jobId)));
   const app = apps.find((a) => a.jobId === params.get("job")) ?? apps[0];
@@ -59,7 +61,6 @@ export default function CandidatePage() {
   }
 
   const scanned = isScanned(candidate);
-  const canInvite = app.stage === "applied" || app.stage === "reviewing" || app.interview?.status === "declined";
 
   return (
     <>
@@ -99,7 +100,7 @@ export default function CandidatePage() {
           )}
           <p className="mt-5 max-w-2xl text-sm leading-relaxed text-soft">{candidate.bio}</p>
           <div className="mt-auto flex flex-wrap items-center gap-3 pt-7">
-            {canInvite && (
+            {canInvite(app) && (
               <button type="button" onClick={() => setInviting(true)} className="btn btn-solid">
                 {t(app.interview ? "inv.again" : "inv.title")}
               </button>
@@ -118,6 +119,11 @@ export default function CandidatePage() {
               <MessageCircle className="h-4 w-4" />
               {t("msg.write")}
             </Link>
+            {app.stage === "rejected" ? (
+              <button type="button" onClick={() => actions.moveStage(app.id, "reviewing")} className="btn btn-ghost">{t("rej.undo")}</button>
+            ) : (
+              <button type="button" onClick={() => setRejecting(true)} className="btn btn-ghost">{t("rej.title")}</button>
+            )}
             <span className="text-sm text-muted">{statusOf(app)}</span>
           </div>
         </div>
@@ -156,6 +162,7 @@ export default function CandidatePage() {
         {tab === "notes" && <NotesPanel candidateId={candidate.id} />}
         {scanned && tab === "cv" && <CvView candidate={candidate} />}
       </div>
+      {rejecting && <RejectDialog app={app} onClose={() => setRejecting(false)} />}
       {inviting && <InviteDialog app={app} onClose={() => setInviting(false)} />}
     </>
   );

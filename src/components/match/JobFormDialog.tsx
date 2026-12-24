@@ -8,11 +8,13 @@ import {
   SENIORITY,
   WORK_MODES,
   buildJob,
+  formOf,
   parseStack,
   type JobForm,
 } from "../../lib/jobForm";
 import { useT } from "../../lib/prefs";
 import { actions, useDb } from "../../lib/store";
+import type { Job } from "../../types";
 import {
   DissolveInput,
   InputShake,
@@ -43,7 +45,7 @@ function Choice<T extends string>({
 }: {
   label: string;
   options: readonly T[];
-  value: T;
+  value: T | "";
   onChange: (v: T) => void;
 }) {
   return (
@@ -68,16 +70,19 @@ function Choice<T extends string>({
 /** Kapatılınca yazılanlar kaybolmasın diye hep bağlı kalır, `open` ile görünür. */
 export default function JobFormDialog({
   open,
+  job,
   onClose,
   onPublished,
 }: {
   open: boolean;
+  /** Verilirse yeni ilan açılmaz, bu ilan değişir. */
+  job?: Job;
   onClose: () => void;
-  onPublished: (jobId: string) => void;
+  onPublished?: (jobId: string) => void;
 }) {
   const { t } = useT();
   const { account } = useDb();
-  const [form, setForm] = useState<JobForm>(account ? EMPTY_JOB_FORM : DEFAULT_JOB_FORM);
+  const [form, setForm] = useState<JobForm>(() => (job ? formOf(job) : account ? EMPTY_JOB_FORM : DEFAULT_JOB_FORM));
   const [failed, setFailed] = useState(false);
   const [step, setStep] = useState<Step>("step1");
   const [status, setStatus] = useState<"idle" | "saving" | "done">("idle");
@@ -108,7 +113,7 @@ export default function JobFormDialog({
     setStatus("saving");
     setFailed(false);
     window.setTimeout(async () => {
-      const id = await actions.publishJob(buildJob(form));
+      const id = job ? ((await actions.updateJob(job.id, buildJob(form))) ? job.id : null) : await actions.publishJob(buildJob(form));
       if (id === null) {
         setStatus("idle");
         return setFailed(true);
@@ -120,15 +125,17 @@ export default function JobFormDialog({
         if (account) setForm(EMPTY_JOB_FORM);
         else set("jobTitleInput", "");
         onClose();
-        onPublished(id);
+        onPublished?.(id);
       }, 700);
     }, 700);
   };
 
   if (!open) return null;
+  // İlandaki, listede bulunmayan yan haklar düzenlerken kaybolmaz.
+  const benefits = [...new Set([...AVAILABLE_BENEFITS, ...(job?.benefits ?? [])])];
 
   return (
-    <GlassDialog title={t("nav.newJob")} subtitle={t("jf.subtitle")} onClose={onClose} width="max-w-3xl">
+    <GlassDialog title={job ? job.title : t("nav.newJob")} subtitle={t(job ? "jf.editHint" : "jf.subtitle")} onClose={onClose} width="max-w-3xl">
       <form onSubmit={submit} className="space-y-7">
         <SlidingTabs<Step>
           activeTab={step}
@@ -142,7 +149,7 @@ export default function JobFormDialog({
 
         {step === "step1" && (
           <div className="fade space-y-5">
-            <JobTextFill stackInput={form.jobStackInput} onFill={(patch) => setForm((prev) => ({ ...prev, ...patch }))} />
+            {!job && <JobTextFill stackInput={form.jobStackInput} onFill={(patch) => setForm((prev) => ({ ...prev, ...patch }))} />}
             <div className="grid gap-x-4 gap-y-2 sm:grid-cols-2">
               <Field label={t("jf.title")}>
                 <InputShake ref={titleRef} message={t("jf.titleErr")}>
@@ -186,7 +193,7 @@ export default function JobFormDialog({
             <Field label={t("jf.conditions")}>{area("workConditionsText", 3, t("jf.conditions"))}</Field>
             <Field label={t("jf.benefits")}>
               <div className="flex flex-wrap gap-2">
-                {AVAILABLE_BENEFITS.map((b) => {
+                {benefits.map((b) => {
                   const active = form.selectedBenefits.includes(b);
                   return (
                     <button
@@ -208,7 +215,7 @@ export default function JobFormDialog({
           </div>
         )}
 
-        {failed && <p role="alert" className="text-sm text-(--danger)">{t("acc.jobFailed")}</p>}
+        {failed && <p role="alert" className="text-sm text-(--danger)">{t(job ? "acc.saveFailed" : "acc.jobFailed")}</p>}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex gap-2">
             {step !== "step1" && (
@@ -225,20 +232,20 @@ export default function JobFormDialog({
           <button type="submit" disabled={status !== "idle"} className="btn btn-solid min-w-40">
             {status === "idle" && (
               <>
-                {t("jf.publish")}
+                {t(job ? "jf.save" : "jf.publish")}
                 <ArrowRight className="h-4 w-4" />
               </>
             )}
             {status === "saving" && (
               <>
                 <span className="invert"><MatrixLoader variant="orbit" /></span>
-                {t("jf.publishing")}
+                {t(job ? "jf.saving" : "jf.publishing")}
               </>
             )}
             {status === "done" && (
               <>
                 <SuccessCheck show />
-                {t("jf.published")}
+                {t(job ? "jf.saved" : "jf.published")}
               </>
             )}
           </button>

@@ -108,9 +108,12 @@ export interface Job {
   createdAt: number;
   /** Hesapta sunucu bildirir: ilan giriş yapan şirketin. */
   owned?: boolean;
+  /** Listelenmez ve başvuru almaz; eski başvuruları sürer. */
+  closed?: boolean;
 }
 
-export type Stage = "applied" | "reviewing" | "interview" | "offer";
+/** `rejected` sürecin sütunu değil, sonucudur. */
+export type Stage = "applied" | "reviewing" | "interview" | "offer" | "rejected";
 
 export interface Interview {
   status: "proposed" | "confirmed" | "declined";
@@ -130,6 +133,18 @@ export interface Application {
   interview?: Interview;
 }
 
+/** Mobilden, başvurusu olmayan bir geliştiriciye gönderilmiş mülakat daveti. */
+export interface DirectInvite {
+  id: string;
+  /** Karşı tarafın adı. */
+  name: string;
+  role: string;
+  createdAt: number;
+  /** `at`, tarihi okunamayan eski metinlerde yoktur. */
+  slots: { text: string; at?: number; busy: boolean }[];
+  chosen?: string;
+}
+
 export type NoticeKind =
   | "applied"
   | "newJob"
@@ -138,6 +153,7 @@ export type NoticeKind =
   | "confirmed"
   | "declined"
   | "cancelled"
+  | "withdrawn"
   | "scanDone";
 
 export interface Notice {
@@ -145,6 +161,8 @@ export interface Notice {
   to: Role;
   kind: NoticeKind;
   candidateId?: string;
+  /** Sunucu bildirir; kişi listeden çıkmış olsa da adı görünür. */
+  name?: string;
   jobId?: string;
   stage?: Stage;
   slot?: number;

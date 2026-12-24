@@ -11,6 +11,14 @@ export interface Account {
   github: string;
 }
 
+/** Hesap ayarlarında değişen bilgiler. */
+export interface AccountInfo {
+  name: string;
+  title: string;
+  location: string;
+  github: string;
+}
+
 /** `status` 0 ise sunucuya hiç ulaşılamadı. */
 export class ApiError extends Error {
   status: number;

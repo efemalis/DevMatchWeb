@@ -8,7 +8,8 @@ export function useQueryFilters() {
     tag: params.get("tag") ?? "",
     high: params.has("high"),
     saved: params.has("saved"),
-    set: (key: "q" | "tag" | "high" | "saved", value: string) =>
+    rejected: params.has("rejected"),
+    set: (key: "q" | "tag" | "high" | "saved" | "rejected", value: string) =>
       setParams(
         (prev) => {
           const next = new URLSearchParams(prev);

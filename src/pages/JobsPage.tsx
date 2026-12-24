@@ -8,12 +8,11 @@ import { ME } from "../data/candidates";
 import { fmtAgo } from "../lib/dates";
 import { matchJob } from "../lib/match";
 import { pointerLight } from "../lib/pointerLight";
+import { topTags } from "../lib/tags";
 import { useT } from "../lib/prefs";
 import { actions, findCandidate, useDb } from "../lib/store";
 import { useQueryFilters } from "../lib/useQueryFilters";
 import type { Job } from "../types";
-
-const TAGS = ["C#", ".NET", "TypeScript", "React", "Flutter", "SQL", "Docker"];
 
 export default function JobsPage() {
   const { t } = useT();
@@ -25,7 +24,8 @@ export default function JobsPage() {
   const all = t("common.all");
   const needle = q.trim().toLocaleLowerCase("tr");
 
-  const visible = db.jobs
+  const open = db.jobs.filter((j) => !j.closed);
+  const visible = open
     .map((job) => ({ job, score: scanned ? matchJob(me, job).score : null }))
     .filter(
       ({ job, score }) =>
@@ -50,7 +50,7 @@ export default function JobsPage() {
       )}
 
       <div className="mt-7 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 lg:mt-9">
-        <TagRow tags={[all, ...TAGS]} active={tag || all} onPick={(v) => set("tag", v === all ? "" : v)} label={t("ov.skill")} />
+        <TagRow tags={[all, ...topTags(open, tag)]} active={tag || all} onPick={(v) => set("tag", v === all ? "" : v)} label={t("ov.skill")} />
         <div className="flex gap-2">
           <button type="button" aria-pressed={saved} onClick={() => set("saved", saved ? "" : "1")} className="btn btn-ghost h-9">{t("job.saved")}</button>
           {scanned && (
@@ -60,7 +60,9 @@ export default function JobsPage() {
       </div>
 
       <div className="mt-6">
-        {visible.length === 0 ? (
+        {open.length === 0 ? (
+          <Empty title={t("job.noneTitle")} hint={t("job.noneHint")} />
+        ) : visible.length === 0 ? (
           <Empty title={t("job.empty")} hint={t("cand.emptyHint")}>
             <button type="button" onClick={() => setParams({})} className="btn btn-solid">{t("common.clearFilters")}</button>
           </Empty>

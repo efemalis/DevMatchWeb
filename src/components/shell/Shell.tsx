@@ -5,7 +5,7 @@ import { usePrefs, useT, setPrefs } from "../../lib/prefs";
 import { SCAN_MS } from "../../lib/scan";
 import { syncScan } from "../../lib/scanRunner";
 import { getAccount, homeOf, setRole, useRole } from "../../lib/session";
-import { actions, findCandidate, isCompanyJob, signOut, useDb, useSync } from "../../lib/store";
+import { actions, findCandidate, isCompanyJob, noticesOf, signOut, useDb, useSync } from "../../lib/store";
 import { tourPath } from "../../lib/tour";
 import type { Role } from "../../types";
 import CommandPalette, { type Command } from "../match/CommandPalette";
@@ -18,7 +18,8 @@ import TourBar, { useTour } from "./TourBar";
 
 export type ShellDialog = "job" | "settings" | "notifications" | null;
 export interface ShellContext {
-  openJobForm: () => void;
+  /** Kimlik verilirse o ilan düzenlenir. */
+  openJobForm: (jobId?: string) => void;
 }
 
 export default function Shell() {
@@ -48,6 +49,7 @@ function Frame({ role }: { role: Role }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [dialog, setDialog] = useState<ShellDialog>(null);
+  const [editId, setEditId] = useState<string>();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const tour = useTour();
   const mainRef = useRef<HTMLElement>(null);
@@ -103,7 +105,7 @@ function Frame({ role }: { role: Role }) {
             command(findCandidate(db, id)?.name ?? id, () => navigate(`/adaylar/${id}`))
           ),
         ]
-      : db.jobs.map((j) => command(`${j.title} · ${j.company}`, () => navigate(`/ilanlar/${j.id}`)))),
+      : db.jobs.filter((j) => !j.closed).map((j) => command(`${j.title} · ${j.company}`, () => navigate(`/ilanlar/${j.id}`)))),
     db.tour ? command(t("tour.exit"), tour.end) : command(t("tour.start"), tour.start),
     command(t("cmd.theme"), () => setPrefs({ theme: theme === "dark" ? "light" : "dark" })),
     command(t("cmd.lang"), () => setPrefs({ lang: lang === "tr" ? "en" : "tr" })),
@@ -112,7 +114,7 @@ function Frame({ role }: { role: Role }) {
 
   const nav = {
     role,
-    unread: db.notices.filter((n) => n.to === role && !n.read).length,
+    unread: noticesOf(db, role).filter((n) => !n.read).length,
     unreadMessages: db.messages.filter((m) => {
       if (m.read || m.from === role) return false;
       const app = db.applications.find((a) => a.id === m.appId);
@@ -123,6 +125,7 @@ function Frame({ role }: { role: Role }) {
     onLogout: logout,
   };
 
+  const editing = db.jobs.find((j) => j.id === editId);
   return (
     <div className="min-h-screen">
       <button type="button" onClick={() => mainRef.current?.focus()} className="btn btn-solid fixed left-5 top-5 z-[70] -translate-y-24 focus:translate-y-0">{t("nav.skip")}</button>
@@ -131,7 +134,7 @@ function Frame({ role }: { role: Role }) {
       <div className={`relative max-w-[1920px] px-4 pt-5 sm:px-6 lg:pl-[324px] lg:pr-10 lg:pt-12 ${db.tour ? "pb-[360px] lg:pb-[230px]" : "pb-32 lg:pb-16"}`}>
         <MobileNav {...nav} />
         <main ref={mainRef} tabIndex={-1} className="mt-10 outline-none lg:mt-0">
-          <Outlet context={{ openJobForm: () => setDialog("job") } satisfies ShellContext} />
+          <Outlet context={{ openJobForm: (id) => (id ? setEditId(id) : setDialog("job")) } satisfies ShellContext} />
         </main>
       </div>
 
@@ -152,6 +155,7 @@ function Frame({ role }: { role: Role }) {
       )}
       {dialog === "notifications" && <NotificationsDialog role={role} onClose={() => setDialog(null)} />}
       {role === "company" && <JobFormDialog open={dialog === "job"} onClose={() => setDialog(null)} onPublished={(id) => navigate(`/adaylar?job=${id}`)} />}
+      {editing && <JobFormDialog key={editing.id} open job={editing} onClose={() => setEditId(undefined)} />}
       {paletteOpen && <CommandPalette commands={commands()} onClose={() => setPaletteOpen(false)} />}
     </div>
   );

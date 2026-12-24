@@ -1,14 +1,17 @@
 import { useNavigate } from "react-router-dom";
 import { fmtAgo, fmtSlot } from "../../lib/dates";
 import { useT } from "../../lib/prefs";
-import { actions, findCandidate, useDb } from "../../lib/store";
+import { actions, findCandidate, noticesOf, useDb, type Db } from "../../lib/store";
 import type { Notice, Role } from "../../types";
 import GlassDialog from "../ui/GlassDialog";
 
-function linkOf(n: Notice) {
+function linkOf(n: Notice, db: Db) {
   if (n.kind === "newJob") return `/ilanlar/${n.jobId}`;
   if (n.kind === "scanDone") return "/kanitlarim";
-  if (n.to === "candidate") return "/basvurular";
+  if (n.to === "candidate") return n.jobId ? "/basvurular" : "/basvurular#davetler";
+  if (!n.jobId) return "/takvim#davetler";
+  // Başvurusunu geri çeken adayın sayfası kalmaz.
+  if (!db.applications.some((a) => a.candidateId === n.candidateId)) return `/adaylar?job=${n.jobId}`;
   return `/adaylar/${n.candidateId}?job=${n.jobId}`;
 }
 
@@ -16,12 +19,13 @@ export default function NotificationsDialog({ role, onClose }: { role: Role; onC
   const { t, lang } = useT();
   const db = useDb();
   const navigate = useNavigate();
-  const list = db.notices.filter((n) => n.to === role);
+  const list = noticesOf(db, role);
 
   const textOf = (n: Notice) => {
     const job = db.jobs.find((j) => j.id === n.jobId);
-    return t(`nt.${n.kind}`, {
-      name: findCandidate(db, n.candidateId)?.name ?? "",
+    const direct = !n.jobId && (n.kind === "invited" || n.kind === "cancelled");
+    return t(n.stage === "rejected" ? "nt.rejected" : direct ? `nt.${n.kind as "invited" | "cancelled"}Direct` : `nt.${n.kind}`, {
+      name: n.name ?? findCandidate(db, n.candidateId)?.name ?? "",
       job: job?.title ?? "",
       company: job?.company ?? "",
       stage: n.stage ? t(`stage.${n.stage}`) : "",
@@ -40,7 +44,7 @@ export default function NotificationsDialog({ role, onClose }: { role: Role; onC
               onClick={() => {
                 actions.markRead(role, n.id);
                 onClose();
-                navigate(linkOf(n));
+                navigate(linkOf(n, db));
               }}
               className="flex w-full cursor-pointer items-start gap-4 rounded-2xl px-3 py-3.5 text-left transition hover:bg-tint/[0.08]"
             >

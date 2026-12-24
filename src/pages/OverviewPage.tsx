@@ -1,5 +1,6 @@
 import { BarList, ChartCard, ColumnChart, type Datum } from "../components/charts/Charts";
 import { EvidenceBar, EvidenceLegend } from "../components/evidence/Status";
+import FirstJob from "../components/match/FirstJob";
 import { MobileJobSelect, useJobFilter } from "../components/shell/Navigation";
 import PageHead, { Empty } from "../components/ui/PageHead";
 import { addDays, DAY, fmtDay, fmtPct, startOfDay } from "../lib/dates";
@@ -22,6 +23,7 @@ export default function OverviewPage() {
   });
 
   const head = <PageHead title={t("ov.title")} subtitle={job?.title ?? t("nav.allJobs")} />;
+  if (companyJobs.length === 0) return <>{head}<FirstJob /></>;
   if (rows.length === 0) {
     return (
       <>
