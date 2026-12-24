@@ -1,12 +1,13 @@
 import { useNavigate } from "react-router-dom";
 import { fmtAgo, fmtSlot } from "../../lib/dates";
+import { useAllJobs } from "../../lib/externalJobs";
 import { useT } from "../../lib/prefs";
 import { actions, findCandidate, noticesOf, useDb, type Db } from "../../lib/store";
 import type { Notice, Role } from "../../types";
 import GlassDialog from "../ui/GlassDialog";
 
 function linkOf(n: Notice, db: Db) {
-  if (n.kind === "newJob") return `/ilanlar/${n.jobId}`;
+  if (n.kind === "newJob" || n.kind === "match") return `/ilanlar/${n.jobId}`;
   if (n.kind === "scanDone") return "/kanitlarim";
   if (n.to === "candidate") return n.jobId ? "/basvurular" : "/basvurular#davetler";
   if (!n.jobId) return "/takvim#davetler";
@@ -19,10 +20,11 @@ export default function NotificationsDialog({ role, onClose }: { role: Role; onC
   const { t, lang } = useT();
   const db = useDb();
   const navigate = useNavigate();
-  const list = noticesOf(db, role);
+  const { jobs } = useAllJobs();
+  const list = noticesOf(db, role, jobs);
 
   const textOf = (n: Notice) => {
-    const job = db.jobs.find((j) => j.id === n.jobId);
+    const job = jobs.find((j) => j.id === n.jobId);
     const direct = !n.jobId && (n.kind === "invited" || n.kind === "cancelled");
     return t(n.stage === "rejected" ? "nt.rejected" : direct ? `nt.${n.kind as "invited" | "cancelled"}Direct` : `nt.${n.kind}`, {
       name: n.name ?? findCandidate(db, n.candidateId)?.name ?? "",

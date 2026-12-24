@@ -348,6 +348,8 @@ input[type="range"].slider::-moz-range-thumb { width: 14px; height: 14px; border
     --faint: #636c7e;
     --tint: 26 38 68;
     --code: rgba(255, 255, 255, 0.6);
+    --tone-strong: #1b8a5b;
+    --tone-mid: #b07510;
     --st-verified: #1b8a5b;
     --st-partial: #b07510;
     --st-missing: #7b8494;

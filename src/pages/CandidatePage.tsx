@@ -9,6 +9,7 @@ import NotesPanel from "../components/match/NotesPanel";
 import QuestionList from "../components/match/QuestionList";
 import ScoreWell from "../components/match/ScoreWell";
 import { useStatusText } from "../components/process/ApplicationStatus";
+import { OwnerBadge } from "../components/evidence/GitHubOwner";
 import RejectDialog from "../components/process/RejectDialog";
 import InviteDialog from "../components/process/InviteDialog";
 import { LikeButton, SlidingTabs } from "../components/TransitionsUI";
@@ -77,6 +78,9 @@ export default function CandidatePage() {
           </Link>
         )}
       </PageHead>
+
+      <OwnerBadge candidate={candidate} className="mt-3" />
+      {candidate.live && candidate.verified === false && <p className="mt-1 max-w-2xl text-[13px] leading-relaxed text-muted">{t("own.warn", { user: candidate.github })}</p>}
 
       <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-[300px_1fr]">
         {scanned ? (

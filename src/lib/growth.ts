@@ -8,13 +8,15 @@ export type Suggestion = { gain: number } & (
   | { kind: "arch"; signal: ArchSignal }
 );
 
+/** Teknolojiyi kodunda kanıtlamış olsaydı. */
+export const withSkill = (candidate: Candidate, skill: string): Candidate => ({
+  ...candidate,
+  claims: [...candidate.claims, { id: "what-if", text: skill, status: "verified", skills: [skill], snippets: [] }],
+});
+
 /** İlan uyumunu artıracak adımlar; kazanç, puanın yeniden hesaplanmasıyla bulunur. */
 export function suggestions(candidate: Candidate, job: Job): Suggestion[] {
   const now = matchJob(candidate, job);
-  const proven = (skill: string): Candidate => ({
-    ...candidate,
-    claims: [...candidate.claims, { id: "what-if", text: skill, status: "verified", skills: [skill], snippets: [] }],
-  });
   const skills: Suggestion[] = now.criteria
     .filter((c) => c.status !== "verified")
     .map((c) => ({
@@ -23,7 +25,7 @@ export function suggestions(candidate: Candidate, job: Job): Suggestion[] {
       partial: c.status === "partial",
       proof: findSkill(c.skill)?.proof,
       claimId: c.claimId,
-      gain: matchJob(proven(c.skill), job).score - now.score,
+      gain: matchJob(withSkill(candidate, c.skill), job).score - now.score,
     }));
   // Yapısal işaretler yalnızca gerçek taramada bilinir.
   const { live } = candidate;

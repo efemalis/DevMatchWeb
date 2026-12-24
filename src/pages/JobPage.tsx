@@ -1,4 +1,4 @@
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, FileDown } from "lucide-react";
 import { useRef } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import ApplyButton from "../components/match/ApplyButton";
@@ -60,10 +60,18 @@ export default function JobPage() {
         {scanned && <ScoreWell label={t("job.yourMatch")} score={matchJob(me, job).score} />}
         <div className="glass flex flex-col overflow-hidden rounded-[30px] p-6 sm:p-8">
           <canvas ref={canvasRef} className="t-confetti-canvas" aria-hidden="true" />
-          {job.closed && <p className="mb-4 text-sm text-(--tone-mid)">{t("job.closedHint")}</p>}
+          {job.closed && <p className="mb-4 text-sm text-fg">{t("job.closedHint")}</p>}
           {job.summary && <p className="mb-4 max-w-2xl text-[17px] leading-relaxed text-fg">{job.summary}</p>}
           <p className="text-sm leading-relaxed text-muted">{facts.join("  ·  ")}</p>
-          <div className="mt-auto flex pt-8"><ApplyButton job={job} canvasRef={canvasRef} /></div>
+          <div className="mt-auto flex flex-wrap gap-2 pt-8">
+            <ApplyButton job={job} canvasRef={canvasRef} track />
+            {db.scan?.done && (
+              <Link to={`/ilanlar/${job.id}/cv`} className="btn btn-ghost">
+                <FileDown aria-hidden="true" className="h-4 w-4" />
+                {t("tcv.open")}
+              </Link>
+            )}
+          </div>
           {job.url && <p className="mt-4 max-w-2xl text-[13px] leading-relaxed text-muted">{t("job.outsideHint", { company: job.company })}{unscored && ` ${t("job.unscored")}`}</p>}
         </div>
       </div>

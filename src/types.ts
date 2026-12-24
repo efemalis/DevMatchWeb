@@ -77,6 +77,8 @@ export interface Candidate {
   experience: { role: string; company: string; period: string; bullets: string[] }[];
   education: { degree: string; school: string; year: string }[];
   languages: string[];
+  /** Hesapta sunucu bildirir: GitHub hesabının sahipliği kanıtlandı mı. */
+  verified?: boolean;
   /** Yalnızca gerçek GitHub taramasından gelen profilde bulunur. */
   live?: { at: number; cv: boolean; repos: number; eligible: number; files: number; signals: ArchSignal[] };
 }
@@ -135,9 +137,28 @@ export interface Application {
   interview?: Interview;
 }
 
-/** Mobilden, başvurusu olmayan bir geliştiriciye gönderilmiş mülakat daveti. */
+/** Şirketin kendi sayfasında yapılmış başvuru; aşamasını geliştirici kendisi işler. */
+export type OutsideStage = Exclude<Stage, "reviewing">;
+export interface OutsideApplication {
+  jobId: string;
+  title: string;
+  company: string;
+  url: string;
+  stage: OutsideStage;
+  createdAt: number;
+}
+
+/** Geliştiricinin CV çıktısına kendi eklediği, kanıtlanmamış metinler. */
+export interface CvText {
+  intro: string;
+  history: string;
+}
+
+/** Başvurusu olmayan bir geliştiriciye, aday aramasından veya mobilden gönderilmiş mülakat daveti. */
 export interface DirectInvite {
   id: string;
+  /** Yalnızca şirkete bildirilir. */
+  candidateId?: string;
   /** Karşı tarafın adı. */
   name: string;
   role: string;
@@ -150,6 +171,7 @@ export interface DirectInvite {
 export type NoticeKind =
   | "applied"
   | "newJob"
+  | "match"
   | "stage"
   | "invited"
   | "confirmed"

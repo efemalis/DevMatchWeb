@@ -2,6 +2,8 @@ import type { Candidate, Claim, EvidenceStatus, Job, Weights } from "../types";
 import { canonical } from "./skills";
 
 export const DEFAULT_WEIGHTS: Weights = { lang: 45, arch: 30, act: 25 };
+/** Bu puandan sonrası iyi uyum sayılır; filtre ve bildirimler bunu kullanır. */
+export const GOOD_MATCH = 70;
 export const STATUSES: EvidenceStatus[] = ["verified", "partial", "missing", "unverifiable"];
 
 export interface Criterion {

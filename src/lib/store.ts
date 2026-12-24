@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { CANDIDATES, ME, MY_PROFILE } from "../data/candidates";
 import { COMPANY, seedApplications, seedJobs } from "../data/seed";
-import type { Application, Candidate, CvClaim, DirectInvite, Interview, Job, Message, Note, Notice, Role, Scan, ScanStage, Stage, Weights } from "../types";
+import type { Application, Candidate, CvClaim, CvText, DirectInvite, Interview, Job, Message, Note, Notice, OutsideApplication, OutsideStage, Role, Scan, ScanStage, Stage, Weights } from "../types";
 import { ApiError, request, type AccountInfo } from "./api";
 import { SCAN_MS } from "./scan";
 import { getAccount, setAccount } from "./session";
@@ -15,18 +15,23 @@ import { stateAt, TOUR_STEPS, type RealScan } from "./tour";
 export interface Db {
   version: 2;
   /** Yalnızca hesapla girildiğinde. */
-  account?: AccountInfo & { id: string; role: Role; email: string };
+  account?: AccountInfo & { id: string; role: Role; email: string; githubCode?: string };
   /** Hesapta: şirketin ilanlarına başvuranlar. Yoksa örnek adaylar kullanılır. */
   candidates?: Candidate[];
   jobs: Job[];
   applications: Application[];
   /** Yalnızca hesapta; örnek veride mobil taraf yoktur. */
   invites?: DirectInvite[];
+  /** Yalnızca hesapta: şirketlerin kendi sayfalarında yapılmış başvurular. */
+  outside?: OutsideApplication[];
   savedCandidates: string[];
   savedJobs: string[];
   notices: Notice[];
   scan: Scan | null;
   publicProfile: boolean;
+  /** Yalnızca hesapta: şirketler aday aramasında görebilir. */
+  discoverable?: boolean;
+  cv?: CvText;
   /** Gerçek taramanın sonucu; yoksa demo geliştirici örnek profili kullanır. */
   profile: Candidate | null;
   notes: Note[];
@@ -307,8 +312,8 @@ export const canInvite = (app: Application) =>
   app.stage === "applied" || app.stage === "reviewing" || (app.stage === "interview" && (!app.interview || app.interview.status === "declined"));
 
 /** İlanı sonradan kapanan duyurular gösterilmez; açılacak bir sayfaları kalmamıştır. */
-export const noticesOf = (d: Db, role: Role) =>
-  d.notices.filter((n) => n.to === role && (n.kind !== "newJob" || d.jobs.some((j) => j.id === n.jobId && !j.closed)));
+export const noticesOf = (d: Db, role: Role, jobs: Job[] = d.jobs) =>
+  d.notices.filter((n) => n.to === role && ((n.kind !== "newJob" && n.kind !== "match") || jobs.some((j) => j.id === n.jobId && !j.closed)));
 
 const toggle = (list: string[], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
 
@@ -393,6 +398,38 @@ export const actions = {
       };
     });
     void save("DELETE", `applications/${appId}`);
+  },
+
+  /** Şirketin sayfasındaki başvuruyu takibe alır veya aşamasını değiştirir. */
+  trackOutside(job: Pick<Job, "id" | "title" | "company" | "url">, stage: OutsideStage = "applied") {
+    update((d) => {
+      const list = d.outside ?? [];
+      const known = list.some((o) => o.jobId === job.id);
+      return {
+        ...d,
+        outside: known
+          ? list.map((o) => (o.jobId === job.id ? { ...o, stage } : o))
+          : [{ jobId: job.id, title: job.title, company: job.company, url: job.url ?? "", stage, createdAt: Date.now() }, ...list],
+      };
+    });
+    void save("PUT", `outside/${job.id}`, { stage });
+  },
+  forgetOutside(jobId: string) {
+    update((d) => ({ ...d, outside: d.outside?.filter((o) => o.jobId !== jobId) }));
+    void save("DELETE", `outside/${jobId}`);
+  },
+  /** Arka planda çalışır; olmazsa sessizce geçilir, sonraki açılışta yeniden denenir. */
+  async reportMatches(ids: string[]) {
+    if (remote() && (await direct("POST", "web/matches", { ids })) === null) await refresh();
+  },
+  setCvText(cv: CvText) {
+    update((d) => ({ ...d, cv }));
+    void save("PUT", "cv", cv);
+  },
+
+  /** Aramada bulunan geliştiriciyi görüşmeye çağırır; gönderilemezse false döner. */
+  async inviteTalent(candidateId: string, jobId: string, slots: number[]): Promise<boolean> {
+    return (await save("POST", `talent/${candidateId}/invite`, { jobId, slots })).ok;
   },
 
   /** Başvurusuz davette saat seçer; saat dolduysa false döner. */
@@ -524,6 +561,11 @@ export const actions = {
     void save("PUT", "public", { on });
   },
 
+  setDiscoverable(on: boolean) {
+    update((d) => ({ ...d, discoverable: on }));
+    void save("PUT", "discoverable", { on });
+  },
+
   addNote(candidateId: string, text: string) {
     update((d) => ({ ...d, notes: [{ id: uid(), candidateId, text: text.trim(), at: Date.now() }, ...d.notes] }));
     void save("POST", "notes", { candidateId, text });
@@ -582,6 +624,16 @@ export const actions = {
     const problem = await direct("PUT", "web/account", info);
     if (problem === null && getAccount() === account) {
       setAccount({ ...account, name: info.name, github: info.github });
+      rev = "";
+      await refresh();
+    }
+    return problem;
+  },
+  /** Başarılıysa null döner. */
+  async verifyGitHub(): Promise<string | null> {
+    const account = getAccount();
+    const problem = await direct("POST", "web/github/verify", {});
+    if (problem === null && getAccount() === account) {
       rev = "";
       await refresh();
     }

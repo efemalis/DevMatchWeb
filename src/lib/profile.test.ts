@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { API, repo, snapshot } from "../test/fixtures";
 import { matchCriteria } from "./match";
 import { activityScore, archSignals, buildProfile, findEvidence } from "./profile";
-import { findSkill, pickFiles } from "./skills";
+import { findSkill, isVendored, pickFiles } from "./skills";
 
 const NOW = Date.UTC(2026, 11, 24);
 const evidence = (skill: string, ...repos: Parameters<typeof snapshot>) => findEvidence(findSkill(skill)!, snapshot(...repos));
@@ -71,4 +71,14 @@ it("aktifliği tazelik ve commit sayısından hesaplar", () => {
 
 it("okunacak dosyaları seçerken bağımlılık klasörlerini ve .env'i atlar", () => {
   expect(pickFiles(["node_modules/a/package.json", ".env", "README.md", "web/package.json", "package.json", "src/bin/Debug/x.csproj"])).toEqual(["package.json", "web/package.json"]);
+});
+
+it("Flutter'ın kendi yazdığı dosyalar Swift, Kotlin veya C++ kanıtı sayılmaz", () => {
+  const made = [
+    "m/android/app/build.gradle.kts", "m/android/settings.gradle.kts", "m/android/app/src/main/kotlin/com/example/m/MainActivity.kt", "ios/Runner/AppDelegate.swift",
+    "ios/RunnerTests/RunnerTests.swift", "macos/Flutter/GeneratedPluginRegistrant.swift", "windows/runner/main.cpp", "linux/CMakeLists.txt",
+  ];
+  expect(made.filter((p) => !isVendored(p))).toEqual([]);
+  const own = ["ios/Runner/Odeme.swift", "android/app/src/main/kotlin/com/example/m/Kamera.kt", "app/src/main/java/com/ornek/MainActivity.java", "src/main.cpp", "build.gradle.kts"];
+  expect(own.filter(isVendored)).toEqual([]);
 });

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
 import type { Job } from "../types";
 import { request } from "./api";
 import { parseStack } from "./jobForm";
@@ -57,35 +57,40 @@ const shorten = (s: string, max: number) => (s.length <= max ? s : `${s.slice(0,
 export const showsDate = (job: Job) => !job.url || Date.now() - job.createdAt < 365 * 24 * HOUR;
 
 const HOUR = 3_600_000;
-let cache: { at: number; jobs: Job[] } | null = null;
-let pending: Promise<Job[]> | null = null;
+let cache: { at: number; jobs?: Job[]; failed?: boolean } = { at: 0 };
+let pending = false;
+const listeners = new Set<() => void>();
 
 /** Menü ve sayfa aynı anda istese de sunucuya tek istek gider. */
-const load = () =>
-  (pending ??= request<ExternalJob[]>("GET", "web/external-jobs", undefined, getAccount()?.token)
-    .then((list) => {
-      cache = { at: Date.now(), jobs: (list ?? []).filter((x) => x.url.startsWith("https://")).map(toJob) };
-      return cache.jobs;
-    })
-    .finally(() => (pending = null)));
+async function load() {
+  if (pending || Date.now() - cache.at < HOUR) return;
+  pending = true;
+  try {
+    const list = await request<ExternalJob[]>("GET", "web/external-jobs", undefined, getAccount()?.token);
+    cache = { at: Date.now(), jobs: (list ?? []).filter((x) => x.url.startsWith("https://")).map(toJob) };
+  } catch {
+    // Sitedeki ilanlar bu listeye bağlı değildir; bir sonraki açılışta yeniden denenir.
+    cache = { ...cache, failed: true };
+  }
+  pending = false;
+  listeners.forEach((l) => l());
+}
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => void listeners.delete(l);
+};
 
 /** Yalnızca hesapta yüklenir: örnek gezinti ve sunum sunucusuz çalışır. */
 export function useExternalJobs(): { jobs: Job[]; loading: boolean } {
   const { account } = useDb();
   const wanted = account?.role === "candidate";
-  const [jobs, setJobs] = useState(cache?.jobs);
-  const [failed, setFailed] = useState(false);
+  const { jobs, failed } = useSyncExternalStore(subscribe, () => cache);
 
   useEffect(() => {
-    if (!wanted || (cache && Date.now() - cache.at < HOUR)) return;
-    let stale = false;
-    load()
-      .then((list) => !stale && setJobs(list))
-      // Sitedeki ilanlar bu listeye bağlı değildir; bir sonraki açılışta yeniden denenir.
-      .catch(() => !stale && setFailed(true));
-    return () => {
-      stale = true;
-    };
+    if (!wanted) return;
+    void load();
+    const timer = window.setInterval(() => void load(), 5 * 60_000); // Yalnızca bir saati dolunca istek gider.
+    return () => window.clearInterval(timer);
   }, [wanted]);
 
   return { jobs: wanted && jobs ? jobs : NONE, loading: wanted && !jobs && !failed };

@@ -2,6 +2,7 @@ import { FileDown } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import CodeView from "../components/evidence/CodeView";
+import { OwnerBadge } from "../components/evidence/GitHubOwner";
 import { EvidenceBar, EvidenceLegend, StatusMark } from "../components/evidence/Status";
 import SkillTimeline from "../components/evidence/SkillTimeline";
 import CopyLink from "../components/ui/CopyLink";
@@ -101,6 +102,7 @@ export default function PublicProfilePage() {
               <p className="text-[13px] text-muted">{t("rep.title")} · {candidate.live ? t("me.liveFrom", { user: candidate.github, when: fmtSlot(candidate.live.at, lang) }) : `${today} · ${t("rep.sample")}`}</p>
               <h1 className="mt-3 text-4xl font-semibold tracking-[-0.03em] text-fg sm:text-5xl">{candidate.name}</h1>
               <p className="mt-2 text-sm text-soft">{[candidate.title, candidate.location, t("cv.commitsYear", { n: candidate.commitsLastYear })].filter(Boolean).join(" · ")}</p>
+              <OwnerBadge candidate={candidate} className="mt-3" />
               <p className="mt-6 max-w-2xl text-[15px] leading-relaxed text-soft">{candidate.bio}</p>
               <div className="keep mt-8 space-y-5">
                 <EvidenceBar counts={counts} />

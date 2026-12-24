@@ -6,6 +6,7 @@ import { pointerLight } from "../../lib/pointerLight";
 import { useT } from "../../lib/prefs";
 import { actions, canInvite, findCandidate, useDb } from "../../lib/store";
 import type { Application, Job } from "../../types";
+import { OwnerBadge } from "../evidence/GitHubOwner";
 import { EvidenceBar } from "../evidence/Status";
 import { useStatusText } from "../process/ApplicationStatus";
 import { LikeButton } from "../TransitionsUI";
@@ -49,6 +50,7 @@ export default function ApplicationCard({
           <p className="mt-1 text-[13px] text-muted">
             {[candidate.title, candidate.location].filter(Boolean).join(" · ")}
           </p>
+          <OwnerBadge candidate={candidate} className="mt-2" />
         </div>
         <LikeButton liked={saved} onToggle={() => actions.toggleSavedCandidate(candidate.id)} />
       </div>

@@ -1,6 +1,6 @@
-import { Check, MessageCircle } from "lucide-react";
-import { useRef } from "react";
-import { Link } from "react-router-dom";
+import { ArrowUpRight, Check, MessageCircle } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { Link, useLocation } from "react-router-dom";
 import DirectInvites from "../components/process/DirectInvites";
 import SlotPicker from "../components/process/SlotPicker";
 import { fireStageConfetti } from "../components/TransitionsUI";
@@ -8,15 +8,17 @@ import ConfirmButton from "../components/ui/ConfirmButton";
 import PageHead, { Empty } from "../components/ui/PageHead";
 import { ME } from "../data/candidates";
 import { fmtAgo, fmtSlot } from "../lib/dates";
+import { useExternalJobs } from "../lib/externalJobs";
 import { useT } from "../lib/prefs";
 import { actions, busySlots, useDb } from "../lib/store";
-import type { Application, Job, Stage } from "../types";
+import type { Application, Job, OutsideApplication, OutsideStage, Stage } from "../types";
 
 const STAGES: Stage[] = ["applied", "reviewing", "interview", "offer"];
 
 export default function ApplicationsPage() {
   const { t } = useT();
   const db = useDb();
+  const outside = db.outside ?? [];
   const mine = db.applications.flatMap((app) => {
     const job = db.jobs.find((j) => j.id === app.jobId);
     return app.candidateId === ME && job ? [{ app, job }] : [];
@@ -24,17 +26,75 @@ export default function ApplicationsPage() {
 
   return (
     <>
-      <PageHead title={t("app.title")} subtitle={t("cand.count", { n: mine.length })} />
+      <PageHead title={t("app.title")} subtitle={t("cand.count", { n: mine.length + outside.length })} />
       <div className="mt-8 space-y-5">
         <DirectInvites role="candidate" />
-        {mine.length === 0 && (
+        {mine.length + outside.length === 0 && (
           <Empty title={t("app.empty")} hint={t("app.emptyHint")}>
             <Link to="/ilanlar" className="btn btn-solid">{t("app.browse")}</Link>
           </Empty>
         )}
         {mine.map(({ app, job }) => <Row key={app.id} app={app} job={job} />)}
+        {outside.length > 0 && <OutsideList list={outside} />}
       </div>
     </>
+  );
+}
+
+const OUTSIDE_STAGES: OutsideStage[] = ["applied", "interview", "offer", "rejected"];
+
+/** Şirketlerin kendi sayfalarında yapılan başvurular; gelişmeleri site bilemez, geliştirici işler. */
+function OutsideList({ list }: { list: OutsideApplication[] }) {
+  const { t, lang } = useT();
+  const { hash } = useLocation();
+  const ref = useRef<HTMLElement>(null);
+  const { jobs } = useExternalJobs();
+
+  useEffect(() => {
+    if (hash === "#takip") ref.current?.scrollIntoView({ block: "start" });
+  }, [hash]);
+
+  return (
+    <section ref={ref} id="takip" className="glass scroll-mt-6 rounded-[30px] p-6 sm:p-8">
+      <h2 className="text-lg font-semibold text-fg">{t("out.title")}</h2>
+      <p className="mt-1 max-w-2xl text-[13px] leading-relaxed text-muted">{t("out.hint")}</p>
+      <ul className="mt-3">
+        {list.map((o) => {
+          const open = jobs.some((j) => j.id === o.jobId);
+          return (
+            <li key={o.jobId}>
+              <hr className="hairline" />
+              <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 py-6">
+                <div className="min-w-0">
+                  <h3 className={`text-[17px] font-semibold tracking-tight ${o.stage === "rejected" ? "text-soft" : "text-fg"}`}>
+                    {open ? <Link to={`/ilanlar/${o.jobId}`}>{o.title}</Link> : o.title}
+                  </h3>
+                  <p className="mt-0.5 text-[13px] text-muted">
+                    {o.company} · {fmtAgo(o.createdAt, lang)}
+                    {jobs.length > 0 && !open && ` · ${t("out.gone")}`}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+                  <select
+                    value={o.stage}
+                    onChange={(e) => actions.trackOutside({ id: o.jobId, title: o.title, company: o.company, url: o.url }, e.target.value as OutsideStage)}
+                    aria-label={t("out.stageOf", { job: o.title })}
+                    className="select !h-10 !px-4 !text-sm"
+                  >
+                    {OUTSIDE_STAGES.map((s) => <option key={s} value={s}>{t(`out.${s}`)}</option>)}
+                  </select>
+                  <a href={o.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 text-sm text-muted transition hover:text-fg">
+                    {t("out.page")}
+                    <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
+                  </a>
+                  <ConfirmButton onConfirm={() => actions.forgetOutside(o.jobId)} className="cursor-pointer text-sm text-muted transition hover:text-fg">{t("out.remove")}</ConfirmButton>
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 

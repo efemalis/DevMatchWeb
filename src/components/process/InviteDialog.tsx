@@ -20,16 +20,38 @@ function nextWorkdays(count: number) {
   return days;
 }
 
+/** Başvuran adaya davet. */
 export default function InviteDialog({ app, onClose }: { app: Application; onClose: () => void }) {
+  const db = useDb();
+  return (
+    <SlotDialog
+      name={findCandidate(db, app.candidateId)?.name ?? ""}
+      appId={app.id}
+      note={app.interview?.note ?? ""}
+      again={app.interview?.status === "declined"}
+      onSend={(slots, note) => actions.invite(app.id, slots, note)}
+      onClose={onClose}
+    />
+  );
+}
+
+/** `note` verilmezse not alanı gösterilmez: başvurusuz davette notu saklayacak bir başvuru yoktur. */
+export function SlotDialog({ name, appId, note: initialNote, again = false, onSend, onClose }: {
+  name: string;
+  appId?: string;
+  note?: string;
+  again?: boolean;
+  onSend: (slots: number[], note: string) => void;
+  onClose: () => void;
+}) {
   const { t, lang } = useT();
   const db = useDb();
   const [days] = useState(() => nextWorkdays(5));
   const [slots, setSlots] = useState<number[]>([]);
-  const [note, setNote] = useState(app.interview?.note ?? "");
+  const [note, setNote] = useState(initialNote ?? "");
   const [custom, setCustom] = useState("");
   const [customBad, setCustomBad] = useState(false);
-  const busy = busySlots(db, app.id);
-  const again = app.interview?.status === "declined";
+  const busy = busySlots(db, appId);
 
   const pick = (slot: number) =>
     setSlots((prev) => (prev.includes(slot) ? prev.filter((s) => s !== slot) : prev.length < MAX_SLOTS ? [...prev, slot] : prev));
@@ -48,7 +70,7 @@ export default function InviteDialog({ app, onClose }: { app: Application; onClo
   return (
     <GlassDialog
       title={t(again ? "inv.again" : "inv.title")}
-      subtitle={t("inv.subtitle", { name: findCandidate(db, app.candidateId)?.name ?? "" })}
+      subtitle={t("inv.subtitle", { name })}
       onClose={onClose}
       width="max-w-xl"
     >
@@ -56,7 +78,7 @@ export default function InviteDialog({ app, onClose }: { app: Application; onClo
         onSubmit={(e) => {
           e.preventDefault();
           if (slots.length === 0) return;
-          actions.invite(app.id, slots, note.trim());
+          onSend(slots, note.trim());
           onClose();
         }}
       >
@@ -122,10 +144,12 @@ export default function InviteDialog({ app, onClose }: { app: Application; onClo
             </div>
           )}
         </div>
-        <label className="mt-6 block">
-          <span className="mb-2 block text-[13px] text-muted">{t("inv.note")}</span>
-          <textarea rows={2} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t("inv.notePh")} className="field block" />
-        </label>
+        {initialNote !== undefined && (
+          <label className="mt-6 block">
+            <span className="mb-2 block text-[13px] text-muted">{t("inv.note")}</span>
+            <textarea rows={2} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t("inv.notePh")} className="field block" />
+          </label>
+        )}
         <div className="mt-6 flex items-center justify-between gap-4">
           <span className="text-[13px] text-muted" aria-live="polite">{t("inv.selected", { n: slots.length })}</span>
           <button type="submit" disabled={slots.length === 0} className="btn btn-solid">{t("inv.send")}</button>

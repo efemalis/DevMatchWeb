@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Navigate, Outlet, useLocation, useNavigate, useOutletContext } from "react-router-dom";
 import { ME } from "../../data/candidates";
 import { useAllJobs } from "../../lib/externalJobs";
+import { useMatchNotices } from "../../lib/matchNotices";
 import { usePrefs, useT, setPrefs } from "../../lib/prefs";
 import { SCAN_MS } from "../../lib/scan";
 import { syncScan } from "../../lib/scanRunner";
@@ -52,6 +53,7 @@ function Frame({ role }: { role: Role }) {
   const [dialog, setDialog] = useState<ShellDialog>(null);
   const [editId, setEditId] = useState<string>();
   const { jobs: allJobs } = useAllJobs();
+  useMatchNotices();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const tour = useTour();
   const mainRef = useRef<HTMLElement>(null);
@@ -116,7 +118,7 @@ function Frame({ role }: { role: Role }) {
 
   const nav = {
     role,
-    unread: noticesOf(db, role).filter((n) => !n.read).length,
+    unread: noticesOf(db, role, allJobs).filter((n) => !n.read).length,
     unreadMessages: db.messages.filter((m) => {
       if (m.read || m.from === role) return false;
       const app = db.applications.find((a) => a.id === m.appId);

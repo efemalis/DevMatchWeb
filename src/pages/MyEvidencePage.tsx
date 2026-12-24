@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import BadgePanel from "../components/evidence/BadgePanel";
 import EvidenceExplorer from "../components/evidence/EvidenceExplorer";
+import { OwnerBadge, VerifyOwner } from "../components/evidence/GitHubOwner";
 import ScanForm from "../components/evidence/ScanForm";
 import ScanProgress from "../components/evidence/ScanProgress";
 import SkillTimeline from "../components/evidence/SkillTimeline";
@@ -61,6 +62,7 @@ export default function MyEvidencePage() {
 
   const me = findCandidate(db, ME)!;
   const { live } = me;
+  const locked = me.verified === false;
   const report = `/p/${db.account?.id ?? ME}`;
   return (
     <>
@@ -73,16 +75,19 @@ export default function MyEvidencePage() {
           {!live.cv && ` ${t("me.noCv")}`}
         </p>
       )}
+      <OwnerBadge candidate={me} className="mt-3" />
+      {locked && db.account?.githubCode && <VerifyOwner user={me.github} code={db.account.githubCode} />}
       <div className="mt-8"><EvidenceExplorer key={live?.at ?? 0} candidate={me} claimId={params.get("iddia") ?? undefined} /></div>
       <section className="glass mt-5 rounded-[30px] p-6 sm:p-8"><SkillTimeline candidate={me} /></section>
       <BadgePanel candidate={me} />
 
-      <section className="glass mt-5 flex flex-wrap items-center justify-between gap-5 rounded-[30px] p-6 sm:p-7">
-        <label className="flex max-w-xl cursor-pointer items-start gap-4">
-          <input type="checkbox" role="switch" checked={publicProfile} onChange={(e) => actions.setPublicProfile(e.target.checked)} className="switch mt-0.5" />
+      <section className="glass mt-5 rounded-[30px] p-6 sm:p-7">
+        <div className="flex flex-wrap items-center justify-between gap-5">
+        <label className={`flex max-w-xl items-start gap-4 ${locked ? "" : "cursor-pointer"}`}>
+          <input type="checkbox" role="switch" checked={publicProfile} disabled={locked} onChange={(e) => actions.setPublicProfile(e.target.checked)} className="switch mt-0.5" />
           <span>
             <span className="block text-[15px] font-semibold text-fg">{t("me.public")}</span>
-            <span className="mt-1 block text-[13px] leading-relaxed text-muted">{t("me.publicHint")}</span>
+            <span className="mt-1 block text-[13px] leading-relaxed text-muted">{t(locked ? "own.publicLocked" : "me.publicHint")}</span>
           </span>
         </label>
         {publicProfile && (
@@ -90,6 +95,19 @@ export default function MyEvidencePage() {
             <CopyLink path={report} />
             <Link to={report} className="btn btn-solid">{t("rep.title")}</Link>
           </div>
+        )}
+        </div>
+        {db.account && (
+          <>
+            <hr className="hairline my-6" />
+            <label className={`flex max-w-xl items-start gap-4 ${locked ? "" : "cursor-pointer"}`}>
+              <input type="checkbox" role="switch" checked={Boolean(db.discoverable)} disabled={locked} onChange={(e) => actions.setDiscoverable(e.target.checked)} className="switch mt-0.5" />
+              <span>
+                <span className="block text-[15px] font-semibold text-fg">{t("me.discoverable")}</span>
+                <span className="mt-1 block text-[13px] leading-relaxed text-muted">{t(locked ? "me.discoverableLocked" : "me.discoverableHint")}</span>
+              </span>
+            </label>
+          </>
         )}
       </section>
     </>

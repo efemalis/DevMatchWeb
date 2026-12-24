@@ -3,6 +3,7 @@ import {
   BriefcaseBusiness,
   CalendarDays,
   ChartNoAxesColumn,
+  ChartNoAxesCombined,
   Columns3,
   FileCheck2,
   LogOut,
@@ -11,6 +12,7 @@ import {
   Search,
   Send,
   Settings,
+  UserSearch,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -35,11 +37,14 @@ interface Item {
   to: string;
   label: MessageKey;
   icon: LucideIcon;
+  /** Alt menüye sığmaz; telefonda ilgili sayfadaki bağlantıdan açılır. */
+  wide?: boolean;
 }
 
 export const NAV: Record<Role, Item[]> = {
   company: [
     { to: "/adaylar", label: "nav.candidates", icon: Users },
+    { to: "/yetenek", label: "nav.talent", icon: UserSearch, wide: true },
     { to: "/pano", label: "nav.board", icon: Columns3 },
     { to: "/mesajlar", label: "nav.messages", icon: MessageCircle },
     { to: "/takvim", label: "nav.calendar", icon: CalendarDays },
@@ -47,6 +52,7 @@ export const NAV: Record<Role, Item[]> = {
   ],
   candidate: [
     { to: "/ilanlar", label: "nav.jobs", icon: BriefcaseBusiness },
+    { to: "/piyasa", label: "nav.market", icon: ChartNoAxesCombined, wide: true },
     { to: "/kanitlarim", label: "nav.evidence", icon: FileCheck2 },
     { to: "/basvurular", label: "nav.applications", icon: Send },
     { to: "/mesajlar", label: "nav.messages", icon: MessageCircle },
@@ -208,7 +214,7 @@ export function MobileNav(p: NavProps) {
         </div>
       </header>
       <nav aria-label={t("nav.main")} className="glass glass-deep no-print fixed inset-x-3 bottom-3 z-40 flex rounded-[26px] p-1.5 lg:hidden">
-        {NAV[p.role].map(({ to, label, icon: Icon }) => (
+        {NAV[p.role].filter((n) => !n.wide).map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
             to={to}

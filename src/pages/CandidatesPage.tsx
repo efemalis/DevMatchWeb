@@ -1,6 +1,6 @@
 import { Plus, Scale } from "lucide-react";
 import { useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import ApplicationCard from "../components/match/ApplicationCard";
 import CompareDialog from "../components/match/CompareDialog";
 import FirstJob from "../components/match/FirstJob";
@@ -10,7 +10,7 @@ import InviteDialog from "../components/process/InviteDialog";
 import { MobileJobSelect, useJobFilter } from "../components/shell/Navigation";
 import { useShellOutlet } from "../components/shell/Shell";
 import PageHead, { Empty, SearchField, TagRow } from "../components/ui/PageHead";
-import { scoreOf, skillsWith } from "../lib/match";
+import { GOOD_MATCH, scoreOf, skillsWith } from "../lib/match";
 import { topTags } from "../lib/tags";
 import { useT } from "../lib/prefs";
 import { findCandidate, useDb } from "../lib/store";
@@ -43,7 +43,7 @@ export default function CandidatesPage() {
   const visible = pool
     .filter(
       ({ app, candidate, score }) =>
-        (!high || (score ?? 0) >= 70) &&
+        (!high || (score ?? 0) >= GOOD_MATCH) &&
         (!saved || db.savedCandidates.includes(app.candidateId)) &&
         (!tag || proven(candidate).some((s) => s.toLowerCase() === tag.toLowerCase())) &&
         (!needle || [candidate.name, candidate.title, ...proven(candidate)].some((s) => s.toLocaleLowerCase("tr").includes(needle)))
@@ -83,6 +83,7 @@ export default function CandidatesPage() {
       <div className="mt-7 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 lg:mt-9">
         <TagRow tags={[all, ...topTags(job ? [job] : companyJobs, tag)]} active={tag || all} onPick={(v) => set("tag", v === all ? "" : v)} label={t("ov.skill")} />
         <div className="flex flex-wrap gap-2">
+          <Link to="/yetenek" className="btn btn-ghost h-9 lg:hidden">{t("nav.talent")}</Link>
           <button type="button" aria-pressed={saved} onClick={() => set("saved", saved ? "" : "1")} className="btn btn-ghost h-9">
             {t("cand.saved")}
           </button>

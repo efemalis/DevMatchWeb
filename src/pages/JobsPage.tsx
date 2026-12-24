@@ -7,7 +7,7 @@ import PageHead, { Empty, SearchField, TagRow } from "../components/ui/PageHead"
 import { ME } from "../data/candidates";
 import { fmtAgo } from "../lib/dates";
 import { showsDate, useAllJobs } from "../lib/externalJobs";
-import { jobScore } from "../lib/match";
+import { GOOD_MATCH, jobScore } from "../lib/match";
 import { pointerLight } from "../lib/pointerLight";
 import { topTags } from "../lib/tags";
 import { useT } from "../lib/prefs";
@@ -31,7 +31,7 @@ export default function JobsPage() {
     .map((job) => ({ job, score: scanned ? jobScore(me, job) : null }))
     .filter(
       ({ job, score }) =>
-        (!high || (score ?? 0) >= 70) &&
+        (!high || (score ?? 0) >= GOOD_MATCH) &&
         (!saved || db.savedJobs.includes(job.id)) &&
         (!tag || job.stack.some((s) => s.toLowerCase() === tag.toLowerCase())) &&
         (!needle || [job.title, job.company, ...job.stack].some((s) => s.toLocaleLowerCase("tr").includes(needle)))
@@ -53,7 +53,8 @@ export default function JobsPage() {
 
       <div className="mt-7 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 lg:mt-9">
         <TagRow tags={[all, ...topTags(open, tag)]} active={tag || all} onPick={(v) => set("tag", v === all ? "" : v)} label={t("ov.skill")} />
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Link to="/piyasa" className="btn btn-ghost h-9 lg:hidden">{t("nav.market")}</Link>
           <button type="button" aria-pressed={saved} onClick={() => set("saved", saved ? "" : "1")} className="btn btn-ghost h-9">{t("job.saved")}</button>
           {scanned && (
             <button type="button" aria-pressed={high} onClick={() => set("high", high ? "" : "1")} className="btn btn-ghost h-9">{t("cand.high")}</button>

@@ -145,7 +145,19 @@ export const findSkill = (name: string) => BY_NAME.get(lower(name));
 /** İlanda veya CV'de serbest yazılan adı sözlükteki adla eşler. */
 export const canonical = (name: string) => findSkill(name)?.name ?? name.trim();
 
-export const VENDORED = /(^|\/)(node_modules|vendor|dist|build|bin|obj|out|target|\.next|\.dart_tool|Pods|packages\/[^/]+\.\d[^/]*|venv|\.venv|site-packages|__pycache__|third_party|Library)\//;
+/**
+ * İndirilen veya araçların ürettiği dosyalar kanıt sayılmaz. TEMPLATE, "flutter create" komutunun
+ * yazdığı dosyalardır: o projede Swift, Kotlin veya C++ yazıldığını göstermez, sonradan eklenen dosyalar ise sayılır.
+ */
+const DOWNLOADED = /(^|\/)(node_modules|vendor|dist|build|bin|obj|out|target|\.next|\.dart_tool|Pods|packages\/[^/]+\.\d[^/]*|venv|\.venv|site-packages|__pycache__|third_party|Library)\//;
+const TEMPLATE = [
+  /(^|\/)(ios|macos)\/(Runner|Flutter)\/(AppDelegate|SceneDelegate|MainFlutterWindow|GeneratedPluginRegistrant)\.swift$/,
+  /(^|\/)(ios|macos)\/RunnerTests\/RunnerTests\.swift$/,
+  /(^|\/)(windows|linux)\/((runner|flutter)\/|CMakeLists\.txt$)/,
+  /(^|\/)android\/(app\/)?(build|settings)\.gradle(\.kts)?$/,
+  /(^|\/)android\/app\/src\/main\/(kotlin|java)\/(.+\/)?MainActivity\.(kt|java)$/,
+];
+export const VENDORED = new RegExp([DOWNLOADED, ...TEMPLATE].map((r) => r.source).join("|"));
 export const isVendored = (path: string) => VENDORED.test(path);
 
 /** Okunacak dosyalar: [kalıp, repo başına en çok kaç tane]. Kök dizine yakın olan önce gelir. */

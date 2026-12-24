@@ -8,7 +8,7 @@ import Avatar from "../ui/Avatar";
 import ConfirmButton from "../ui/ConfirmButton";
 import SlotPicker from "./SlotPicker";
 
-/** Mobilden, başvurusu olmayan geliştiricilere gönderilen davetler. Yoksa hiç yer kaplamaz. */
+/** Başvurusu olmayan geliştiricilere, aday aramasından veya mobilden gönderilen davetler. Yoksa hiç yer kaplamaz. */
 export default function DirectInvites({ role }: { role: Role }) {
   const { t, lang } = useT();
   const { invites = [] } = useDb();

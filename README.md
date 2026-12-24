@@ -22,6 +22,8 @@ dotnet run
 
 - API `http://localhost:5000` adresinde çalışır. Başka bir adres için `.env.local` dosyasına `VITE_API_URL=...` yazılır.
 - Geliştirici hesabında, 19 şirketin herkese açık ilan servislerinden (Greenhouse, Lever, Ashby, Recruitee) Türkiye'deki yazılım ilanları da listelenir. Uyum puanı aynı kurallarla hesaplanır, başvuru şirketin kendi sayfasında yapılır. Şirket listesi `DevMatch.Api/Services/ExternalJobs.cs` dosyasındadır.
+- Bu ilanlardan uyumu %70 ve üzeri olanlar bildirim olarak düşer, "Başvurdum" denilenler Başvurular sayfasında izlenir. Piyasa sayfası en çok aranan teknolojileri, ilan sayfasındaki CV ise yalnızca kodda kanıtlananları gösterir.
+- Geliştirici Kanıtlarım sayfasından izin verirse, başvurmadığı şirketler de onu Yetenek ara sayfasında bulup görüşmeye çağırabilir. İzin kapalı başlar ve doğrulanmış GitHub hesabı ister.
 - API ilk açılışta eksik tabloları veritabanına kendisi ekler.
 - Daha çok tarama için `DevMatch.Api/appsettings.Local.json` dosyasına `{"GitHub":{"Token":"..."}}` yazılır. Bu dosya git'e girmez. Yalnızca herkese açık repoları okuyabilen, ek yetkisi olmayan bir anahtar yeterlidir.
 
@@ -38,6 +40,7 @@ dotnet run
 
 - Yalnızca herkese açık, fork olmayan ve arşivlenmemiş repolar, açık onayla taranır.
 - `.csproj`, `package.json`, `Dockerfile` gibi proje dosyalarına bakılır. README kanıt sayılmaz.
+- `flutter create` komutunun yazdığı Swift, Kotlin ve C++ dosyaları o dillerin kanıtı sayılmaz.
 - Her iddia dört durumdan birini alır: Doğrulandı, Kısmen doğrulandı, Public kanıt yok, Doğrulanamaz.
 - Kapalı kaynak veya sayısal iddialar puanı düşürmez.
 - Aynı dosyalar her zaman aynı sonucu verir. Teknoloji kuralları `src/lib/skills.ts` dosyasındadır; değişince `npm run export-skills` çalıştırılır, çünkü hesaplı taramayı API aynı kurallarla yapar.
@@ -54,7 +57,7 @@ dotnet run
 ## Şu anki sınırlar
 
 - GitHub anahtarı yoksa saatte 60 istek verir; bu, saatte yaklaşık 3 yeni tarama demektir. Anahtarla sınır saatte 5000 istektir. Bir taramada en çok 8 repo okunur.
-- GitHub hesabının kullanıcıya ait olduğu henüz doğrulanmaz.
+- GitHub hesabının sahipliği, kullanıcının o hesapta açtığı herkese açık bir gist'teki kodla doğrulanır. Doğrulanmadan siteden başvuru yapılamaz ve rapor yayınlanamaz. Mobilden yapılan başvurularda bu şart yoktur; şirket adayın yanında "doğrulanmadı" bilgisini görür.
 - CV dosyası tarayıcıda okunur ve gönderilmez. Hesapla taramada yalnızca CV'den çıkarılan teknoloji iddiaları sunucuya gider. Resim olarak taranmış PDF'ler okunamaz.
 
 React, TypeScript, Vite ve Tailwind CSS ile geliştirildi.
