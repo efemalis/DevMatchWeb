@@ -83,7 +83,16 @@ export default function PublicProfilePage() {
 
         <main className="mt-10 print:mt-8">
           {!candidate && !wanted && <Empty title={t("cand.notFound")} />}
-          {!candidate && wanted && !remote && <p role="status" className="py-20 text-center text-sm text-muted">{t("acc.loading")}</p>}
+          {!candidate && wanted && !remote && (
+            <div role="status" className="glass rounded-[36px] p-6 sm:p-10">
+              <span className="sr-only">{t("rep.loading")}</span>
+              <span className="skeleton block h-3 w-1/3" />
+              <span className="skeleton mt-6 block h-10 w-3/5" />
+              <span className="skeleton mt-5 block h-3 w-1/2" />
+              <span className="skeleton mt-10 block h-1.5 w-full" />
+              <span className="skeleton mt-12 block h-44 w-full !rounded-[20px]" />
+            </div>
+          )}
           {remote?.status === "private" && !candidate && <Empty title={t("rep.private")} hint={t("rep.privateHint")} />}
           {remote?.status === "offline" && !candidate && <Empty title={t("acc.offline")} hint={t("acc.reportOffline")} />}
           {candidate && hidden && <Empty title={t("rep.private")} hint={t("rep.privateHint")} />}

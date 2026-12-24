@@ -1,6 +1,6 @@
 // src/pages/LandingAuthPage.tsx
 import React, { useEffect, useRef, useState } from "react";
-import { ArrowRight, CalendarDays, Compass, FileCode2, Layers, Play, RefreshCw, ShieldCheck } from "lucide-react";
+import { ArrowRight, Compass, Play, RefreshCw } from "lucide-react";
 import { Navigate, useNavigate } from "react-router-dom";
 import {
   DissolveInput,
@@ -11,6 +11,7 @@ import {
   SuccessCheck,
   type InputShakeHandle,
 } from "../components/TransitionsUI";
+import LandingTour from "../components/shell/LandingTour";
 import { useTour } from "../components/shell/TourBar";
 import Logo from "../components/ui/Logo";
 import { ApiError, login, register } from "../lib/api";
@@ -19,13 +20,6 @@ import { setPrefs, useT } from "../lib/prefs";
 import { homeOf, setAccount, setRole as openSession, useRole } from "../lib/session";
 import { openAccount, useDb } from "../lib/store";
 import { tourPath } from "../lib/tour";
-
-const MODULES = [
-  { icon: Layers, title: "ld.m1", desc: "ld.m1d" },
-  { icon: FileCode2, title: "ld.m2", desc: "ld.m2d" },
-  { icon: ShieldCheck, title: "ld.m3", desc: "ld.m3d" },
-  { icon: CalendarDays, title: "ld.m4", desc: "ld.m4d" },
-] as const;
 
 const PERSONAL_EMAIL_DOMAINS = [
   "gmail.com",
@@ -201,7 +195,7 @@ export default function LandingAuthPage() {
 
         <div
           {...pointerLight}
-          className="glass rise z-10 -mt-[5vw] w-full max-w-[420px] rounded-[36px] p-7 sm:p-8 xl:-mt-[112px]"
+          className="glass rise z-10 mt-3 w-full sm:-mt-[5vw] max-w-[420px] rounded-[36px] p-7 sm:p-8 xl:-mt-[112px]"
         >
           <h1 className="text-center text-[26px] font-semibold tracking-tight text-fg">
             {t(isLogin ? "au.welcome" : "au.create")}
@@ -338,26 +332,7 @@ export default function LandingAuthPage() {
           aria-hidden="true"
           className="pointer-events-none absolute -top-40 right-[-22vw] aspect-[8/5] w-[1250px] bg-(image:--art) bg-cover [mask-image:radial-gradient(closest-side,#000_62%,transparent)]"
         />
-        <div {...pointerLight} className="glass rounded-[36px] p-7 sm:p-12">
-          <h2 className="max-w-2xl text-3xl font-medium leading-[1.12] tracking-[-0.03em] text-fg sm:text-5xl">
-            {t("ld.headline")}
-          </h2>
-          <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-soft">
-            {t("ld.body")}
-          </p>
-          <hr className="hairline my-10" />
-          <div className="grid gap-x-12 gap-y-9 sm:grid-cols-2">
-            {MODULES.map(({ title, icon: Icon, desc }) => (
-              <div key={title} className="flex gap-5">
-                <Icon className="mt-0.5 h-5 w-5 shrink-0 text-fg" strokeWidth={1.6} />
-                <div>
-                  <h3 className="text-base font-medium text-fg">{t(title)}</h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-soft">{t(desc)}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+        <LandingTour />
       </section>
     </main>
   );

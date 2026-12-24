@@ -9,6 +9,13 @@ export const fmtDay = (ms: number, lang: Lang) =>
 export const fmtTime = (ms: number, lang: Lang) =>
   new Intl.DateTimeFormat(locale(lang), { hour: "2-digit", minute: "2-digit" }).format(ms);
 export const fmtSlot = (ms: number, lang: Lang) => `${fmtDay(ms, lang)}, ${fmtTime(ms, lang)}`;
+/** Bugün ve dün adıyla, eski günler tarihiyle. */
+export const fmtDayLabel = (ms: number, lang: Lang, now = Date.now()) => {
+  const days = Math.round((startOfDay(ms) - startOfDay(now)) / DAY);
+  if (days !== 0 && days !== -1) return fmtDay(ms, lang);
+  const label = new Intl.RelativeTimeFormat(locale(lang), { numeric: "auto" }).format(days, "day");
+  return label.charAt(0).toLocaleUpperCase(locale(lang)) + label.slice(1);
+};
 export const fmtMonth = (ms: number, lang: Lang) =>
   new Intl.DateTimeFormat(locale(lang), { month: "long", year: "numeric" }).format(ms);
 /** Ay ve yıl; aralık tek aya sığarsa bir kez yazılır. */

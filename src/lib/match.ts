@@ -54,6 +54,10 @@ export function matchJob(candidate: Candidate, job: Job, weights: Weights = job.
   return { score, coverage, criteria };
 }
 
+/** Mobilden başvuran aday sitede hiç taranmamış olabilir; bu, sıfır puan demek değildir. */
+export const isScanned = (c: Candidate) => c.claims.length > 0 || c.repos.length > 0 || Boolean(c.live);
+export const scoreOf = (candidate: Candidate, job: Job) => (isScanned(candidate) ? matchJob(candidate, job).score : null);
+
 export function countStatuses(candidate: Candidate) {
   const counts: Record<EvidenceStatus, number> = { verified: 0, partial: 0, missing: 0, unverifiable: 0 };
   for (const claim of candidate.claims) counts[claim.status] += 1;

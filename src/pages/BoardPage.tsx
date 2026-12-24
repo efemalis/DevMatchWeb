@@ -5,7 +5,7 @@ import InviteDialog from "../components/process/InviteDialog";
 import { MobileJobSelect, useJobFilter } from "../components/shell/Navigation";
 import PageHead from "../components/ui/PageHead";
 import { fmtPct } from "../lib/dates";
-import { matchJob } from "../lib/match";
+import { scoreOf } from "../lib/match";
 import { useT } from "../lib/prefs";
 import { actions, findCandidate, useDb } from "../lib/store";
 import type { Stage } from "../types";
@@ -25,7 +25,7 @@ export default function BoardPage() {
     const appJob = companyJobs.find((j) => j.id === app.jobId);
     const candidate = findCandidate(db, app.candidateId);
     if (!appJob || !candidate || (job && appJob.id !== job.id)) return [];
-    return [{ app, job: appJob, candidate, score: matchJob(candidate, appJob).score }];
+    return [{ app, job: appJob, candidate, score: scoreOf(candidate, appJob) }];
   });
 
   /** Mülakat sütunu saat önerisi ister; davet gönderilmezse aday yerinde kalır. */
@@ -43,7 +43,7 @@ export default function BoardPage() {
 
       <div className="scroll-thin -mx-4 mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-4 sm:-mx-6 sm:px-6 lg:mx-0 lg:grid lg:grid-cols-4 lg:overflow-visible lg:px-0">
         {STAGES.map((stage) => {
-          const list = cards.filter((c) => c.app.stage === stage).sort((a, b) => b.score - a.score);
+          const list = cards.filter((c) => c.app.stage === stage).sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
           return (
             <section
               key={stage}
@@ -87,7 +87,7 @@ export default function BoardPage() {
                       <Link draggable={false} to={`/adaylar/${candidate.id}?job=${appJob.id}`} className="min-w-0 text-[15px] font-medium leading-snug text-fg hover:underline">
                         {candidate.name}
                       </Link>
-                      <span className="text-[15px] font-light text-fg tabular-nums">{fmtPct(score, lang)}</span>
+                      <span className={`shrink-0 font-light tabular-nums ${score === null ? "text-[13px] leading-[21px] text-muted" : "text-[15px] text-fg"}`}>{score === null ? t("cand.unscanned") : fmtPct(score, lang)}</span>
                     </div>
                     <p className="mt-0.5 text-[13px] leading-snug text-muted">{appJob.title}</p>
                     {app.interview && app.stage === "interview" && <p className="mt-2.5 text-[13px] leading-snug text-soft">{statusOf(app)}</p>}

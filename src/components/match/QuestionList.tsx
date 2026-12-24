@@ -4,7 +4,6 @@ import { useT } from "../../lib/prefs";
 import { questionsFor } from "../../lib/questions";
 import type { Candidate, Job } from "../../types";
 import { StatusMark } from "../evidence/Status";
-import { Section } from "../ui/PageHead";
 
 export default function QuestionList({ candidate, job, onClaim }: { candidate: Candidate; job: Job; onClaim: (id: string) => void }) {
   const { t, lang } = useT();
@@ -24,7 +23,10 @@ export default function QuestionList({ candidate, job, onClaim }: { candidate: C
   return (
     <div className="glass rounded-[30px] p-6 sm:p-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <Section title={t("q.title")}><p className="-mt-2 max-w-xl text-[13px] leading-relaxed text-muted">{t("q.hint")}</p></Section>
+        <div>
+          <h2 className="text-lg font-semibold text-fg">{t("q.title")}</h2>
+          <p className="mt-1 max-w-xl text-[13px] leading-relaxed text-muted">{t("q.hint")}</p>
+        </div>
         {list.length > 0 && (
           <button type="button" onClick={copy} aria-live="polite" className="btn btn-ghost">
             <Copy className="h-4 w-4" />
@@ -33,13 +35,14 @@ export default function QuestionList({ candidate, job, onClaim }: { candidate: C
         )}
       </div>
       {list.length === 0 && <p className="mt-6 text-sm text-soft">{t("q.none")}</p>}
-      <ol className="mt-4">
-        {list.map((q) => (
+      <ol className="mt-6">
+        {list.map((q, i) => (
           <li key={q.id}>
             <hr className="hairline" />
-            <div className="py-6">
-              <p className="max-w-3xl text-[17px] leading-relaxed text-fg">{q.text}</p>
-              <div className="mt-3 flex items-start gap-3 text-[13px] leading-5 text-muted">
+            <div className="grid gap-x-6 gap-y-3 py-7 sm:grid-cols-[56px_1fr] lg:grid-cols-[56px_1fr_260px] lg:gap-x-8">
+              <span aria-hidden="true" className="metal text-[40px] font-light leading-none tracking-[-0.04em] tabular-nums sm:row-span-2 lg:row-span-1">{i + 1}</span>
+              <p className="max-w-2xl text-[17px] leading-relaxed text-fg">{q.text}</p>
+              <div className="flex items-start gap-3 text-[13px] leading-5 text-muted sm:col-start-2 lg:col-start-3 lg:pt-1">
                 <StatusMark status={q.status} />
                 <span className="min-w-0">
                   {q.claimId ? (
@@ -47,9 +50,10 @@ export default function QuestionList({ candidate, job, onClaim }: { candidate: C
                   ) : (
                     <span className="text-soft">{q.claim}</span>
                   )}
-                  {" · "}
-                  {t(q.claimId ? `ev.${q.status}` : "q.notInCv")}
-                  {q.inJob && ` · ${t("q.inJob")}`}
+                  <span className="mt-0.5 block">
+                    {t(q.claimId ? `ev.${q.status}` : "q.notInCv")}
+                    {q.inJob && ` · ${t("q.inJob")}`}
+                  </span>
                 </span>
               </div>
             </div>

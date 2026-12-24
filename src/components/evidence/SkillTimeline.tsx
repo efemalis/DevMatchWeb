@@ -22,29 +22,36 @@ export default function SkillTimeline({ candidate }: { candidate: Candidate }) {
   const start = Math.min(...rows.map((r) => r.from));
   const span = Math.max(now - start, 1);
   const at = (ms: number) => ((ms - start) / span) * 100;
-  const marks = ticks(start, now);
+  const marks = ticks(start, now).filter((m) => at(m) < 94);
 
   return (
     <>
       {head}
-      <ul className="mt-7 space-y-6">
-        {groupRows(rows, (r) => fmtSpan(r.from, r.to, lang)).map(({ key, from, to, skills, repos }) => (
-          <li key={key} className="keep">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-              <p className="min-w-0 text-sm font-medium leading-relaxed text-fg">{skills.join("  ·  ")}</p>
-              <p className="text-[13px] text-soft tabular-nums">{key}</p>
-            </div>
-            <div aria-hidden="true" className="relative mt-2.5 h-2 rounded-[4px] bg-tint/[0.08]">
-              <span className="timeline-bar absolute inset-y-0 rounded-[4px]" style={{ left: `min(${at(from)}%, 100% - 6px)`, width: `max(6px, ${at(to) - at(from)}%)` }} />
-            </div>
-            <p className="mt-2 text-[13px] text-muted">{repos.join(", ")}</p>
-          </li>
-        ))}
-      </ul>
-      <div aria-hidden="true" className="relative mt-4 h-6 border-t border-tint/15 text-xs text-muted">
-        {marks.filter((m) => at(m) < 92).map((m) => (
-          <span key={m} className="absolute top-0 whitespace-nowrap border-l border-tint/25 pl-1.5 pt-1.5 leading-none" style={{ left: `${at(m)}%` }}>{fmtTick(m, lang)}</span>
-        ))}
+      <div className="relative mt-8">
+        {/* Yıl ve ay çizgileri satırların arkasından geçer; geniş ekranda çubukların sütununa oturur. */}
+        <div aria-hidden="true" className="absolute inset-y-0 left-0 right-0 text-xs text-muted sm:left-[calc(34%+24px)]">
+          {marks.map((m) => (
+            <span key={m} className="absolute inset-y-0 border-l border-tint/10" style={{ left: `${at(m)}%` }}>
+              <span className="absolute bottom-0 whitespace-nowrap pl-2 leading-none">{fmtTick(m, lang)}</span>
+            </span>
+          ))}
+        </div>
+        <ul className="relative space-y-7 pb-10 sm:space-y-6">
+          {groupRows(rows, (r) => fmtSpan(r.from, r.to, lang)).map(({ key, from, to, skills, repos }) => (
+            <li key={key} className="keep grid items-center gap-x-6 gap-y-3 sm:grid-cols-[34%_1fr]">
+              <div className="min-w-0">
+                <p className="text-sm font-medium leading-relaxed text-fg">{skills.join("  ·  ")}</p>
+                <p className="break-words text-[13px] leading-relaxed text-muted">{repos.join(", ")}</p>
+              </div>
+              <div>
+                <p className="mb-2 text-[13px] text-soft tabular-nums">{key}</p>
+                <div aria-hidden="true" className="relative h-1.5">
+                  <span className="timeline-bar absolute inset-y-0" style={{ left: `min(${at(from)}%, 100% - 8px)`, width: `max(8px, ${at(to) - at(from)}%)` }} />
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
       </div>
     </>
   );

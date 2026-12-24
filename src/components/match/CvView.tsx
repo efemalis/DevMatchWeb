@@ -19,13 +19,13 @@ export default function CvView({ candidate: c }: { candidate: Candidate }) {
       <Section title={t("cv.repos")} aside={t("cv.commitsYear", { n: c.commitsLastYear })}>
         <ul className="space-y-4">
           {c.repos.map((r) => (
-            <li key={r.name} className="flex items-center gap-4">
+            <li key={r.name} className="flex flex-wrap items-center gap-x-4 gap-y-1 sm:flex-nowrap">
               <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: r.color }} />
-              <span className="min-w-0 flex-1">
+              <span className="min-w-0 flex-1 basis-[70%] sm:basis-auto">
                 <span className="block truncate text-sm font-medium text-fg">{r.name}</span>
                 <span className="block text-[13px] text-muted">{r.description}</span>
               </span>
-              <span className="shrink-0 text-right text-[13px] text-muted tabular-nums">
+              <span className="shrink-0 pl-6 text-[13px] text-muted tabular-nums sm:pl-0 sm:text-right">
                 {r.language} · {t("cv.commits", { n: r.commits })}
               </span>
             </li>

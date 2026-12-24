@@ -8,7 +8,7 @@ import InviteDialog from "../components/process/InviteDialog";
 import { MobileJobSelect, useJobFilter } from "../components/shell/Navigation";
 import { useShellOutlet } from "../components/shell/Shell";
 import PageHead, { Empty, SearchField, TagRow } from "../components/ui/PageHead";
-import { matchJob, skillsWith } from "../lib/match";
+import { scoreOf, skillsWith } from "../lib/match";
 import { useT } from "../lib/prefs";
 import { findCandidate, useDb } from "../lib/store";
 import { useQueryFilters } from "../lib/useQueryFilters";
@@ -31,19 +31,19 @@ export default function CandidatesPage() {
     const appJob = companyJobs.find((j) => j.id === app.jobId);
     const candidate = findCandidate(db, app.candidateId);
     if (!appJob || !candidate || (job && appJob.id !== job.id)) return [];
-    return [{ app, job: appJob, candidate, score: matchJob(candidate, appJob).score }];
+    return [{ app, job: appJob, candidate, score: scoreOf(candidate, appJob) }];
   });
   const needle = q.trim().toLocaleLowerCase("tr");
   const proven = (c: (typeof pool)[number]["candidate"]) => skillsWith(c, "verified", "partial");
   const visible = pool
     .filter(
       ({ app, candidate, score }) =>
-        (!high || score >= 70) &&
+        (!high || (score ?? 0) >= 70) &&
         (!saved || db.savedCandidates.includes(app.candidateId)) &&
         (!tag || proven(candidate).includes(tag)) &&
         (!needle || [candidate.name, candidate.title, ...proven(candidate)].some((s) => s.toLocaleLowerCase("tr").includes(needle)))
     )
-    .sort((a, b) => b.score - a.score);
+    .sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
 
   const pair = compareIds.flatMap((id) => {
     const app = db.applications.find((a) => a.id === id);

@@ -13,7 +13,7 @@ import InviteDialog from "../components/process/InviteDialog";
 import { LikeButton, SlidingTabs } from "../components/TransitionsUI";
 import PageHead, { Empty } from "../components/ui/PageHead";
 import { fmtDaysAgo } from "../lib/dates";
-import { matchJob } from "../lib/match";
+import { isScanned, matchJob } from "../lib/match";
 import { useT } from "../lib/prefs";
 import { actions, findCandidate, isCompanyJob, useDb } from "../lib/store";
 import { hasTimeline } from "../lib/timeline";
@@ -58,6 +58,7 @@ export default function CandidatePage() {
     );
   }
 
+  const scanned = isScanned(candidate);
   const canInvite = app.stage === "applied" || app.stage === "reviewing" || app.interview?.status === "declined";
 
   return (
@@ -66,16 +67,25 @@ export default function CandidatePage() {
         <ArrowLeft className="h-4 w-4" />
         {t("nav.candidates")}
       </Link>
-      <PageHead title={candidate.name} subtitle={[candidate.title, candidate.location, t("cand.lastCommit", { when: fmtDaysAgo(candidate.lastCommitDays, lang) })].filter(Boolean).join(" · ")}>
+      <PageHead title={candidate.name} subtitle={[candidate.title, candidate.location, scanned && t("cand.lastCommit", { when: fmtDaysAgo(candidate.lastCommitDays, lang) })].filter(Boolean).join(" · ")}>
         <LikeButton liked={db.savedCandidates.includes(candidate.id)} onToggle={() => actions.toggleSavedCandidate(candidate.id)} />
-        <Link to={`/p/${candidate.id}`} className="btn btn-ghost">
-          <FileDown className="h-4 w-4" />
-          {t("rep.title")}
-        </Link>
+        {scanned && (
+          <Link to={`/p/${candidate.id}`} className="btn btn-ghost">
+            <FileDown className="h-4 w-4" />
+            {t("rep.title")}
+          </Link>
+        )}
       </PageHead>
 
       <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-[300px_1fr]">
-        <ScoreWell label={t("cand.match")} score={matchJob(candidate, job).score} />
+        {scanned ? (
+          <ScoreWell label={t("cand.match")} score={matchJob(candidate, job).score} />
+        ) : (
+          <div className="glass flex min-h-44 flex-col rounded-[30px] p-7">
+            <p className="text-sm text-soft">{t("cand.match")}</p>
+            <p className="mt-auto pt-8 text-4xl font-light tracking-[-0.03em] text-soft">{t("cand.unscanned")}</p>
+          </div>
+        )}
         <div className="glass flex flex-col rounded-[30px] p-6 sm:p-8">
           <p className="text-[13px] text-muted">{t("cand.appliedTo")}</p>
           {apps.length > 1 ? (
@@ -121,22 +131,30 @@ export default function CandidatePage() {
         />
       </div>
       <div key={tab} className="fade">
-        {tab === "evidence" && (
+        {!scanned && tab !== "notes" && (
+          <Empty title={t("cand.unscannedTitle")} hint={t("cand.unscannedHint", { name: candidate.name })}>
+            <Link to={`/mesajlar?app=${app.id}`} className="btn btn-solid">
+              <MessageCircle className="h-4 w-4" />
+              {t("msg.write")}
+            </Link>
+          </Empty>
+        )}
+        {scanned && tab === "evidence" && (
           <>
             <EvidenceExplorer candidate={candidate} claimId={claimId} />
             {hasTimeline(candidate) && <section className="glass mt-5 rounded-[30px] p-6 sm:p-8"><SkillTimeline candidate={candidate} /></section>}
           </>
         )}
-        {tab === "match" && (
+        {scanned && tab === "match" && (
           <MatchBreakdown
             candidate={candidate}
             job={job}
             onClaim={openClaim}
           />
         )}
-        {tab === "questions" && <QuestionList candidate={candidate} job={job} onClaim={openClaim} />}
+        {scanned && tab === "questions" && <QuestionList candidate={candidate} job={job} onClaim={openClaim} />}
         {tab === "notes" && <NotesPanel candidateId={candidate.id} />}
-        {tab === "cv" && <CvView candidate={candidate} />}
+        {scanned && tab === "cv" && <CvView candidate={candidate} />}
       </div>
       {inviting && <InviteDialog app={app} onClose={() => setInviting(false)} />}
     </>

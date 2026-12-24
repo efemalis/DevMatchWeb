@@ -3,7 +3,7 @@ import { EvidenceBar, EvidenceLegend } from "../components/evidence/Status";
 import { MobileJobSelect, useJobFilter } from "../components/shell/Navigation";
 import PageHead, { Empty } from "../components/ui/PageHead";
 import { addDays, DAY, fmtDay, fmtPct, startOfDay } from "../lib/dates";
-import { countStatuses, matchJob, STATUSES } from "../lib/match";
+import { countStatuses, isScanned, matchJob, STATUSES } from "../lib/match";
 import { useT } from "../lib/prefs";
 import { findCandidate, useDb } from "../lib/store";
 
@@ -42,24 +42,26 @@ export default function OverviewPage() {
     };
   });
 
+  // Taranmamış adayın puanı yoktur; ortalamayı ve dağılımı düşürmez.
+  const scored = rows.filter((r) => isScanned(r.candidate));
   const missing = new Map<string, number>();
-  for (const { match } of rows) for (const c of match.criteria) if (c.status === "missing") missing.set(c.skill, (missing.get(c.skill) ?? 0) + 1);
+  for (const { match } of scored) for (const c of match.criteria) if (c.status === "missing") missing.set(c.skill, (missing.get(c.skill) ?? 0) + 1);
   const missingData = [...missing].map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value).slice(0, 6);
 
   const dist: Datum[] = RANGES.map(([lo, hi]) => ({
     label: fmtPct(`${lo}-${hi}`, lang),
     tick: fmtPct(`${lo}-${hi}`, lang),
-    value: rows.filter((r) => r.match.score >= lo && r.match.score <= hi).length,
+    value: scored.filter((r) => r.match.score >= lo && r.match.score <= hi).length,
   }));
 
   // İki ilana başvuran adayın iddiaları bir kez sayılır.
-  const people = [...new Map(rows.map((r) => [r.candidate.id, r.candidate])).values()];
+  const people = [...new Map(scored.map((r) => [r.candidate.id, r.candidate])).values()];
   const counts = { verified: 0, partial: 0, missing: 0, unverifiable: 0 };
   for (const p of people) for (const s of STATUSES) counts[s] += countStatuses(p)[s];
 
   const tiles = [
     { label: t("ov.applications"), value: rows.length, hint: t("ov.lastWeek", { n: rows.filter((r) => Date.now() - r.app.createdAt < 7 * DAY).length }) },
-    { label: t("ov.avg"), value: fmtPct(Math.round(rows.reduce((s, r) => s + r.match.score, 0) / rows.length), lang), hint: t("ov.avgHint", { n: rows.filter((r) => r.match.score >= 70).length }) },
+    { label: t("ov.avg"), value: scored.length ? fmtPct(Math.round(scored.reduce((s, r) => s + r.match.score, 0) / scored.length), lang) : "–", hint: t("ov.avgHint", { n: scored.filter((r) => r.match.score >= 70).length }) },
     { label: t("ov.interviews"), value: rows.filter((r) => r.app.interview?.status === "confirmed").length, hint: t("ov.interviewsHint", { n: rows.filter((r) => r.app.interview?.status === "proposed").length }) },
   ];
 

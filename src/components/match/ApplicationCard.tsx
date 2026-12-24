@@ -1,7 +1,7 @@
 import { Scale } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { fmtAgo } from "../../lib/dates";
-import { countStatuses, matchJob, topSkills } from "../../lib/match";
+import { countStatuses, scoreOf, topSkills } from "../../lib/match";
 import { pointerLight } from "../../lib/pointerLight";
 import { useT } from "../../lib/prefs";
 import { actions, findCandidate, useDb } from "../../lib/store";
@@ -31,7 +31,7 @@ export default function ApplicationCard({
   const statusOf = useStatusText();
   const navigate = useNavigate();
   const candidate = findCandidate(useDb(), app.candidateId)!;
-  const { score } = matchJob(candidate, job);
+  const score = scoreOf(candidate, job);
   const to = `/adaylar/${candidate.id}?job=${job.id}`;
   const canInvite = (app.stage === "applied" || app.stage === "reviewing") || app.interview?.status === "declined";
 
@@ -56,10 +56,14 @@ export default function ApplicationCard({
 
       <div className="mt-auto pt-8">
         <div className="flex items-end justify-between gap-3">
-          <p className="text-[64px] font-light leading-[0.8] tracking-[-0.04em] text-fg tabular-nums">
-            {score}
-            <span className="ml-1 align-top text-lg font-normal leading-none tracking-normal text-muted">%</span>
-          </p>
+          {score === null ? (
+            <p className="text-[34px] font-light leading-none tracking-[-0.03em] text-soft">{t("cand.unscanned")}</p>
+          ) : (
+            <p className="text-[64px] font-light leading-[0.8] tracking-[-0.04em] text-fg tabular-nums">
+              {score}
+              <span className="ml-1 align-top text-lg font-normal leading-none tracking-normal text-muted">%</span>
+            </p>
+          )}
           <p className="max-w-[170px] text-right text-xs leading-relaxed text-muted">
             {job.title}
             <br />
@@ -67,7 +71,7 @@ export default function ApplicationCard({
           </p>
         </div>
         <div className="mt-7">
-          <EvidenceBar counts={countStatuses(candidate)} />
+          {score === null ? <div className="h-1.5 rounded-[3px] border border-dashed border-tint/25" /> : <EvidenceBar counts={countStatuses(candidate)} />}
         </div>
       </div>
 
@@ -75,7 +79,7 @@ export default function ApplicationCard({
       <div className="mt-4 flex items-center justify-between gap-3" onClick={(e) => e.stopPropagation()}>
         <span className="min-w-0 text-[13px] leading-snug text-muted">{statusOf(app)}</span>
         <div className="flex shrink-0 items-center gap-2">
-          <button
+          {score !== null && <button
             type="button"
             onClick={onToggleCompare}
             aria-pressed={comparing}
@@ -84,7 +88,7 @@ export default function ApplicationCard({
             className="btn btn-ghost btn-icon"
           >
             <Scale className="h-4 w-4" />
-          </button>
+          </button>}
           {canInvite && (
             <button type="button" onClick={onInvite} className="btn btn-ghost h-9 px-4">
               {t(app.interview ? "inv.again" : "inv.title")}

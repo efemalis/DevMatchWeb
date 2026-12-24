@@ -28,6 +28,8 @@
   --glass-flat: #14171c;
   --glass-light: 1.35;
   --glass-shade: 0 30px 70px -30px rgba(0, 0, 0, 0.85);
+  --glass-sheen: linear-gradient(155deg, rgb(var(--tint) / 0.11), rgb(var(--tint) / 0.03) 42%, rgb(var(--tint) / 0.055));
+  --glass-inner: rgb(var(--tint) / 0.05);
   --edge-strong: rgba(236, 242, 255, 0.55);
   --edge-soft: rgba(236, 242, 255, 0.07);
   --edge-pointer: rgba(240, 245, 255, 0.75);
@@ -58,11 +60,13 @@
   --solid: #12151d;
   --on-solid: #ffffff;
   --glow: rgba(20, 30, 60, 0.16);
-  --glass-body: rgba(255, 255, 255, 0.5);
+  --glass-body: rgba(255, 255, 255, 0.42);
+  --glass-sheen: linear-gradient(155deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.22) 45%, rgba(255, 255, 255, 0.46));
+  --glass-inner: rgba(255, 255, 255, 0.55);
   --glass-deep: rgba(250, 251, 254, 0.86);
   --glass-flat: #f7f8fb;
   --glass-light: 1.04;
-  --glass-shade: 0 30px 60px -34px rgba(30, 42, 74, 0.45);
+  --glass-shade: 0 1px 2px rgba(30, 42, 74, 0.05), 0 32px 64px -30px rgba(30, 42, 74, 0.38);
   --edge-strong: #ffffff;
   --edge-soft: rgba(26, 38, 68, 0.1);
   --edge-pointer: #ffffff;
@@ -94,6 +98,14 @@ body {
   outline: 2px solid rgb(var(--tint) / 0.7);
   outline-offset: 2px;
 }
+/* Kendi yüzeyi olan alanlarda çerçeveyi alan değil yüzey çizer. */
+:is(.composer, .glass) > :is(input[type="search"], textarea):focus-visible {
+  outline: none;
+}
+.glass:has(> input[type="search"]:focus-visible) {
+  outline: 2px solid rgb(var(--tint) / 0.7);
+  outline-offset: 2px;
+}
 /* Sayfa değişince odak buraya taşınır; tıklanabilir olmadığı için çerçeve çizilmez. */
 main:focus-visible {
   outline: none;
@@ -108,12 +120,12 @@ main:focus-visible {
   position: relative;
   isolation: isolate;
   background:
-    linear-gradient(155deg, rgb(var(--tint) / 0.11), rgb(var(--tint) / 0.03) 42%, rgb(var(--tint) / 0.055)),
+    var(--glass-sheen),
     var(--glass-body);
   backdrop-filter: blur(18px) brightness(var(--glass-light));
   -webkit-backdrop-filter: blur(18px) brightness(var(--glass-light));
   box-shadow:
-    inset 0 0 44px rgb(var(--tint) / 0.05),
+    inset 0 0 44px var(--glass-inner),
     var(--glass-shade);
 }
 .glass::before {
@@ -185,6 +197,19 @@ main:focus-visible {
 }
 .field:focus { outline: none; box-shadow: inset 0 0 0 1px rgb(var(--tint) / 0.4); }
 
+/* Yazı alanı ve düğmesi tek yüzeyde durur */
+.composer { background: rgb(var(--tint) / 0.06); box-shadow: inset 0 0 0 1px rgb(var(--tint) / 0.08); transition: box-shadow 180ms ease; }
+.composer:focus-within { box-shadow: inset 0 0 0 1px rgb(var(--tint) / 0.4); }
+
+.avatar {
+  letter-spacing: 0.02em;
+  background: radial-gradient(120% 120% at 25% 10%, rgb(var(--tint) / 0.26), rgb(var(--tint) / 0.07) 70%);
+  box-shadow: inset 0 0 0 1px rgb(var(--tint) / 0.12);
+}
+
+/* Veri gelene kadar yerini tutan, ışık geçen yüzey */
+.skeleton { border-radius: 10px; background: linear-gradient(100deg, rgb(var(--tint) / 0.06) 30%, rgb(var(--tint) / 0.16) 50%, rgb(var(--tint) / 0.06) 70%) 0 0 / 300% 100%; animation: sweep 1.6s linear infinite; }
+
 /* Skor çizgisi: ucunda ışıyan nokta */
 .meter { position: relative; height: 2px; border-radius: 2px; background: rgb(var(--tint) / 0.13); }
 .meter > i {
@@ -229,7 +254,13 @@ main:focus-visible {
 }
 
 /* Zaman çizelgesi çubuğu */
-.timeline-bar { opacity: 0.82; background: var(--fg); print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.timeline-bar {
+  border-radius: 3px;
+  background: linear-gradient(90deg, rgb(var(--tint) / 0.28), var(--fg));
+  box-shadow: 0 0 18px rgb(var(--tint) / 0.22);
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
 
 /* Metalik büyük yazı */
 .metal {
@@ -297,6 +328,7 @@ input[type="range"].slider::-moz-range-thumb { width: 14px; height: 14px; border
 }
 
 @keyframes rise { from { opacity: 0; transform: translateY(14px) scale(0.985); } }
+@keyframes sweep { from { background-position: 100% 0; } to { background-position: 0 0; } }
 @keyframes fade { from { opacity: 0; } }
 .rise { animation: rise 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 .fade { animation: fade 200ms ease-out backwards; }
