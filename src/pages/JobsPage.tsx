@@ -6,7 +6,8 @@ import Meter from "../components/ui/Meter";
 import PageHead, { Empty, SearchField, TagRow } from "../components/ui/PageHead";
 import { ME } from "../data/candidates";
 import { fmtAgo } from "../lib/dates";
-import { matchJob } from "../lib/match";
+import { showsDate, useAllJobs } from "../lib/externalJobs";
+import { jobScore } from "../lib/match";
 import { pointerLight } from "../lib/pointerLight";
 import { topTags } from "../lib/tags";
 import { useT } from "../lib/prefs";
@@ -19,14 +20,15 @@ export default function JobsPage() {
   const db = useDb();
   const [, setParams] = useSearchParams();
   const { q, tag, high, saved, set } = useQueryFilters();
+  const { jobs, loading } = useAllJobs();
   const scanned = Boolean(db.scan?.done);
   const me = findCandidate(db, ME)!;
   const all = t("common.all");
   const needle = q.trim().toLocaleLowerCase("tr");
 
-  const open = db.jobs.filter((j) => !j.closed);
+  const open = jobs.filter((j) => !j.closed);
   const visible = open
-    .map((job) => ({ job, score: scanned ? matchJob(me, job).score : null }))
+    .map((job) => ({ job, score: scanned ? jobScore(me, job) : null }))
     .filter(
       ({ job, score }) =>
         (!high || (score ?? 0) >= 70) &&
@@ -34,7 +36,7 @@ export default function JobsPage() {
         (!tag || job.stack.some((s) => s.toLowerCase() === tag.toLowerCase())) &&
         (!needle || [job.title, job.company, ...job.stack].some((s) => s.toLocaleLowerCase("tr").includes(needle)))
     )
-    .sort((a, b) => (b.score ?? 0) - (a.score ?? 0) || b.job.createdAt - a.job.createdAt);
+    .sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || b.job.createdAt - a.job.createdAt);
 
   return (
     <>
@@ -60,7 +62,8 @@ export default function JobsPage() {
       </div>
 
       <div className="mt-6">
-        {open.length === 0 ? (
+        {loading && <p role="status" className="mb-5 text-sm text-muted">{t("job.loading")}</p>}
+        {open.length === 0 && loading ? null : open.length === 0 ? (
           <Empty title={t("job.noneTitle")} hint={t("job.noneHint")} />
         ) : visible.length === 0 ? (
           <Empty title={t("job.empty")} hint={t("cand.emptyHint")}>
@@ -96,7 +99,7 @@ function JobCard({ job, score, index, saved }: { job: Job; score: number | null;
           <h2 className="text-[21px] font-semibold leading-tight tracking-tight text-fg">
             <Link to={to} onClick={(e) => e.stopPropagation()}>{job.title}</Link>
           </h2>
-          <p className="mt-1 text-[13px] text-muted">{[job.company, job.workMode].filter(Boolean).join(" · ")}</p>
+          <p className="mt-1 text-[13px] text-muted">{[job.company, job.url && job.location, job.workMode].filter(Boolean).join(" · ")}</p>
         </div>
         <LikeButton liked={saved} onToggle={() => actions.toggleSavedJob(job.id)} />
       </div>
@@ -110,13 +113,13 @@ function JobCard({ job, score, index, saved }: { job: Job; score: number | null;
               <span className="ml-1 align-top text-lg font-normal leading-none tracking-normal text-muted">%</span>
             </p>
           )}
-          {score !== null && <p className="text-right text-xs text-muted">{t("job.posted", { when: fmtAgo(job.createdAt, lang) })}</p>}
+          {score !== null && showsDate(job) && <p className="text-right text-xs text-muted">{t("job.posted", { when: fmtAgo(job.createdAt, lang) })}</p>}
         </div>
         {score !== null && <div className="mt-6"><Meter value={score} /></div>}
       </div>
       <div className="mt-6 flex items-center justify-between gap-3" onClick={(e) => e.stopPropagation()}>
-        <span className="min-w-0 truncate text-[13px] text-soft">{job.stack.join("  ·  ")}</span>
-        <div className="shrink-0"><ApplyButton jobId={job.id} canvasRef={canvasRef} /></div>
+        <span className="min-w-0 truncate text-[13px] text-soft">{job.stack.join("  ·  ") || t("job.noStack")}</span>
+        <div className="shrink-0"><ApplyButton job={job} canvasRef={canvasRef} /></div>
       </div>
     </article>
   );

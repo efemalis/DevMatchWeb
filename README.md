@@ -21,6 +21,7 @@ dotnet run
 ```
 
 - API `http://localhost:5000` adresinde çalışır. Başka bir adres için `.env.local` dosyasına `VITE_API_URL=...` yazılır.
+- Geliştirici hesabında, 19 şirketin herkese açık ilan servislerinden (Greenhouse, Lever, Ashby, Recruitee) Türkiye'deki yazılım ilanları da listelenir. Uyum puanı aynı kurallarla hesaplanır, başvuru şirketin kendi sayfasında yapılır. Şirket listesi `DevMatch.Api/Services/ExternalJobs.cs` dosyasındadır.
 - API ilk açılışta eksik tabloları veritabanına kendisi ekler.
 - Daha çok tarama için `DevMatch.Api/appsettings.Local.json` dosyasına `{"GitHub":{"Token":"..."}}` yazılır. Bu dosya git'e girmez. Yalnızca herkese açık repoları okuyabilen, ek yetkisi olmayan bir anahtar yeterlidir.
 

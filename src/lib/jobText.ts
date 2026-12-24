@@ -21,7 +21,7 @@ const LEVELS: [RegExp, JobForm["seniorityLevel"]][] = [
   [has("tech(?:nical)? lead|team lead|takım lideri|ekip lideri"), SENIORITY[3]],
   [has("senior|kıdemli|sr\\."), SENIORITY[2]],
   [has("mid[- ]?(?:level|senior)|orta seviye"), SENIORITY[1]],
-  [has("junior|jr\\.|yeni mezun|entry[- ]level"), SENIORITY[0]],
+  [has("junior|jr\\.|yeni mezun|new grad|entry[- ]level"), SENIORITY[0]],
 ];
 const MODES: [RegExp, JobForm["workMode"]][] = [
   [has("hibrit|hybrid"), WORK_MODES[0]],

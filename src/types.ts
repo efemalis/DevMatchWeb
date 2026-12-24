@@ -110,6 +110,8 @@ export interface Job {
   owned?: boolean;
   /** Listelenmez ve başvuru almaz; eski başvuruları sürer. */
   closed?: boolean;
+  /** Şirketin kendi kariyer sayfasındaki ilan; başvuru bu adreste yapılır. */
+  url?: string;
 }
 
 /** `rejected` sürecin sütunu değil, sonucudur. */

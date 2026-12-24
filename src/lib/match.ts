@@ -58,6 +58,9 @@ export function matchJob(candidate: Candidate, job: Job, weights: Weights = job.
 export const isScanned = (c: Candidate) => c.claims.length > 0 || c.repos.length > 0 || Boolean(c.live);
 export const scoreOf = (candidate: Candidate, job: Job) => (isScanned(candidate) ? matchJob(candidate, job).score : null);
 
+/** Serbest metinden okunan ilanda tek teknoloji, uyumu söylemeye yetmez; yanıltan bir puan yerine puan verilmez. */
+export const jobScore = (candidate: Candidate, job: Job) => (job.stack.length > (job.url ? 1 : 0) ? matchJob(candidate, job).score : null);
+
 export function countStatuses(candidate: Candidate) {
   const counts: Record<EvidenceStatus, number> = { verified: 0, partial: 0, missing: 0, unverifiable: 0 };
   for (const claim of candidate.claims) counts[claim.status] += 1;

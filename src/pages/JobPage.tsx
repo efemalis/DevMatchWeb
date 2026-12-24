@@ -9,7 +9,8 @@ import { LikeButton } from "../components/TransitionsUI";
 import PageHead, { Empty, Section } from "../components/ui/PageHead";
 import { ME } from "../data/candidates";
 import { fmtAgo } from "../lib/dates";
-import { matchJob } from "../lib/match";
+import { showsDate, useAllJobs } from "../lib/externalJobs";
+import { jobScore, matchJob } from "../lib/match";
 import { useT } from "../lib/prefs";
 import { actions, findCandidate, useDb } from "../lib/store";
 
@@ -25,8 +26,10 @@ export default function JobPage() {
   const db = useDb();
   const navigate = useNavigate();
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const job = db.jobs.find((j) => j.id === id);
+  const { jobs, loading } = useAllJobs();
+  const job = jobs.find((j) => j.id === id);
 
+  if (!job && loading) return <p role="status" className="text-sm text-muted">{t("job.loading")}</p>;
   if (!job) {
     return (
       <Empty title={t("job.notFound")}>
@@ -34,8 +37,9 @@ export default function JobPage() {
       </Empty>
     );
   }
-  const scanned = db.scan?.done;
   const me = findCandidate(db, ME)!;
+  const unscored = jobScore(me, job) === null;
+  const scanned = db.scan?.done && !unscored;
   const facts = [job.team, job.location, job.workMode, job.employment, job.seniority, job.salary].filter(Boolean);
 
   // Mobilden açılan ilanlarda bu alanlar boştur.
@@ -48,7 +52,7 @@ export default function JobPage() {
         <ArrowLeft className="h-4 w-4" />
         {t("nav.jobs")}
       </Link>
-      <PageHead title={job.title} subtitle={`${job.company} · ${t("job.posted", { when: fmtAgo(job.createdAt, lang) })}`}>
+      <PageHead title={job.title} subtitle={[job.company, showsDate(job) && t("job.posted", { when: fmtAgo(job.createdAt, lang) })].filter(Boolean).join(" · ")}>
         <LikeButton liked={db.savedJobs.includes(job.id)} onToggle={() => actions.toggleSavedJob(job.id)} />
       </PageHead>
 
@@ -59,7 +63,8 @@ export default function JobPage() {
           {job.closed && <p className="mb-4 text-sm text-(--tone-mid)">{t("job.closedHint")}</p>}
           {job.summary && <p className="mb-4 max-w-2xl text-[17px] leading-relaxed text-fg">{job.summary}</p>}
           <p className="text-sm leading-relaxed text-muted">{facts.join("  ·  ")}</p>
-          <div className="mt-auto flex pt-8"><ApplyButton jobId={job.id} canvasRef={canvasRef} /></div>
+          <div className="mt-auto flex pt-8"><ApplyButton job={job} canvasRef={canvasRef} /></div>
+          {job.url && <p className="mt-4 max-w-2xl text-[13px] leading-relaxed text-muted">{t("job.outsideHint", { company: job.company })}{unscored && ` ${t("job.unscored")}`}</p>}
         </div>
       </div>
 
@@ -72,7 +77,7 @@ export default function JobPage() {
 
       {(!scanned || expectations.length > 0 || conditions.length > 0 || job.about) && <div className="glass mt-5 grid gap-x-12 gap-y-9 rounded-[30px] p-6 sm:p-8 md:grid-cols-2">
         {!scanned && (
-          <Section title={t("match.criteria")}><p className="text-sm text-soft">{job.stack.join("  ·  ")}</p></Section>
+          <Section title={t("match.criteria")}><p className="text-sm text-soft">{job.stack.join("  ·  ") || t("job.noStack")}</p></Section>
         )}
         {expectations.length > 0 && <Section title={t("job.expect")}><Bullets items={expectations} /></Section>}
         {conditions.length > 0 && <Section title={t("job.conditions")}><Bullets items={conditions} /></Section>}

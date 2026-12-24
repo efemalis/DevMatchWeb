@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Navigate, Outlet, useLocation, useNavigate, useOutletContext } from "react-router-dom";
 import { ME } from "../../data/candidates";
+import { useAllJobs } from "../../lib/externalJobs";
 import { usePrefs, useT, setPrefs } from "../../lib/prefs";
 import { SCAN_MS } from "../../lib/scan";
 import { syncScan } from "../../lib/scanRunner";
@@ -50,6 +51,7 @@ function Frame({ role }: { role: Role }) {
   const { pathname } = useLocation();
   const [dialog, setDialog] = useState<ShellDialog>(null);
   const [editId, setEditId] = useState<string>();
+  const { jobs: allJobs } = useAllJobs();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const tour = useTour();
   const mainRef = useRef<HTMLElement>(null);
@@ -105,7 +107,7 @@ function Frame({ role }: { role: Role }) {
             command(findCandidate(db, id)?.name ?? id, () => navigate(`/adaylar/${id}`))
           ),
         ]
-      : db.jobs.filter((j) => !j.closed).map((j) => command(`${j.title} · ${j.company}`, () => navigate(`/ilanlar/${j.id}`)))),
+      : allJobs.filter((j) => !j.closed).map((j) => command(`${j.title} · ${j.company}`, () => navigate(`/ilanlar/${j.id}`)))),
     db.tour ? command(t("tour.exit"), tour.end) : command(t("tour.start"), tour.start),
     command(t("cmd.theme"), () => setPrefs({ theme: theme === "dark" ? "light" : "dark" })),
     command(t("cmd.lang"), () => setPrefs({ lang: lang === "tr" ? "en" : "tr" })),
