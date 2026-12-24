@@ -34,6 +34,8 @@ describe("erişilebilirlik", () => {
     ["/adaylar/me?job=senior-dotnet&sekme=questions", "company"],
     ["/adaylar/mert-aydin?sekme=notes", "company"],
     ["/adaylar/ahmet-yilmaz?sekme=cv", "company"],
+    ["/adaylar/ahmet-yilmaz?job=enterprise-backend&sekme=assessment", "company"],
+    ["/adaylar/mert-aydin?sekme=assessment", "company"],
     ["/pano", "company"],
     ["/ozet", "company"],
     ["/mesajlar", "company"],
@@ -44,6 +46,8 @@ describe("erişilebilirlik", () => {
     ["/basvurular", "candidate"],
     ["/mesajlar", "candidate"],
     ["/p/ahmet-yilmaz", null],
+    ["/dogruluk", null],
+    ["/gizlilik", null],
   ])("%s sayfasında kural ihlali yok", async (path, role) => {
     open(path, role);
     expect(await problems()).toEqual([]);
@@ -73,6 +77,18 @@ describe("akışlar", () => {
       expect(screen.queryByText("Gizli iç not")).toBeNull();
       view.unmount();
     }
+  });
+  it("mülakat puanı kaydedilir ve kodla ayrıştığı yer söylenir", async () => {
+    open("/adaylar/ahmet-yilmaz?job=enterprise-backend&sekme=assessment", "company");
+    fireEvent.click(within(screen.getByRole("radiogroup", { name: "C# için mülakat puanı" })).getByRole("radio", { name: "Zayıf" }));
+    expect(screen.getByText("Kodda kanıtı var ama mülakatta zayıf kaldı.")).toBeTruthy();
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Değişiklikleri kaydet" })));
+    expect(getDb().assessments).toMatchObject([{ appId: "enterprise-backend--ahmet-yilmaz", ratings: { "C#": 1, ".NET": 3, SQL: 3 } }]);
+  });
+  it("görüşme yapılmadan değerlendirme yazılamaz", () => {
+    open("/adaylar/mert-aydin?sekme=assessment", "company");
+    expect(screen.getByText("Değerlendirme görüşmeden sonra açılır")).toBeTruthy();
+    expect(screen.queryByRole("radiogroup")).toBeNull();
   });
   it("sunum klavyeyle ilerler ve rolü değiştirir", () => {
     open("/", null);

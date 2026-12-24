@@ -108,6 +108,8 @@ const jobs = [
 
 const cases = [
   ["genis", wide], ["genis-cv", wide, cv], ["tek", wide.slice(1, 2), cv], ["python", wide.slice(4, 5)],
+  ["paylar", wide.map((r, i) => ({ ...r, authors: [{ own: 200, others: 9, unknown: 5 }, { own: 3, others: 97, unknown: 0 }, undefined, { own: 0, others: 9, unknown: 1 }, { own: 1, others: 8, unknown: 1 }][i] })), cv],
+  ["baskasinin", wide.slice(0, 1).map((r) => ({ ...r, authors: { own: 0, others: 50, unknown: 0 } }))],
   ...locals.flatMap((arg) => {
     const [name, dir] = arg.split("=");
     const repo = fromDisk(name, resolve(dir));

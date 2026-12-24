@@ -322,12 +322,12 @@ const __ALL_TRANSITION_STYLES = `
 
 /* --- TABS SLIDING --- */
 .t-tabs {
-  position: relative; display: flex; align-items: center; gap: 3px;
+  position: relative; display: flex; align-items: center; gap: 3px; overflow-x: auto; scrollbar-width: none;
   padding: 4px; border-radius: 48px; background: var(--tabs-bar-bg);
   border: 1px solid rgb(var(--tint) / 0.08);
 }
 .t-tab {
-  position: relative; flex: 1; appearance: none; border: 0; background: transparent;
+  position: relative; flex: 1; min-width: max-content; appearance: none; border: 0; background: transparent;
   height: 38px; padding: 4px 12px; color: var(--tabs-text-muted);
   cursor: pointer; border-radius: 48px; z-index: 1; font-size: 13px; font-weight: 500;
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
@@ -603,6 +603,8 @@ export function SlidingTabs<T extends string>({
       }
       pill.style.transform = `translateX(${activeBtn.offsetLeft}px)`;
       pill.style.width = `${activeBtn.offsetWidth}px`;
+      // Sekmeler dar ekrana sığmayınca seçili olan görünür kalır.
+      barRef.current.scrollLeft = activeBtn.offsetLeft - (barRef.current.clientWidth - activeBtn.offsetWidth) / 2;
       if (instant) {
         void pill.offsetWidth;
         pill.style.transition = "";

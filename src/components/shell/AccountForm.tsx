@@ -1,3 +1,4 @@
+import AccountDataPanel from "./AccountDataPanel";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useT } from "../../lib/prefs";
 import { actions, type Db } from "../../lib/store";
@@ -102,6 +103,8 @@ export default function AccountForm({ account }: { account: NonNullable<Db["acco
         </div>
         <Submit state={changed} disabled={!pass.old || !pass.next} label={t("acc.changePassword")} />
       </form>
+      <hr className="hairline" />
+      <AccountDataPanel company={company} />
     </div>
   );
 }

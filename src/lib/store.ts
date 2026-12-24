@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from "react";
 import { CANDIDATES, ME, MY_PROFILE } from "../data/candidates";
 import { COMPANY, seedApplications, seedJobs } from "../data/seed";
-import type { Application, Candidate, CvClaim, CvText, DirectInvite, Interview, Job, Message, Note, Notice, OutsideApplication, OutsideStage, Role, Scan, ScanStage, Stage, Weights } from "../types";
+import type { Application, Assessment, Candidate, CvClaim, CvText, DirectInvite, Interview, Job, Message, Note, Notice, OutsideApplication, OutsideStage, Role, Scan, ScanStage, Stage, Weights } from "../types";
 import { ApiError, request, type AccountInfo } from "./api";
+import { downloadFile } from "./download";
 import { SCAN_MS } from "./scan";
 import { getAccount, setAccount } from "./session";
 import { stateAt, TOUR_STEPS, type RealScan } from "./tour";
@@ -35,6 +36,8 @@ export interface Db {
   /** Gerçek taramanın sonucu; yoksa demo geliştirici örnek profili kullanır. */
   profile: Candidate | null;
   notes: Note[];
+  /** Eski örnek kayıtlarda bulunmaz. */
+  assessments?: Assessment[];
   messages: Message[];
   /** Sunum sürerken gerçek kayıtlar `base` içinde bekler, bitince geri gelir. */
   tour: { step: number; startedAt: number; base: Db; real: RealScan | null } | null;
@@ -58,6 +61,9 @@ export function seed(now = Date.now()): Db {
     profile: null,
     notes: [
       { id: "seed-note", candidateId: "mert-aydin", text: "Sipariş servisindeki test yapısı iyi. Mülakatta Kubernetes deneyimini soralım.", at: now - 2 * 86_400_000 },
+    ],
+    assessments: [
+      { appId: "enterprise-backend--ahmet-yilmaz", ratings: { "C#": 4, ".NET": 3, SQL: 3 }, note: "Katmanlı mimariyi kendi projesinden örnekle anlattı. Sorgu iyileştirmede rahat.", at: now - 2 * 86_400_000 },
     ],
     messages: [
       { id: "seed-msg", appId: "fullstack-mobile--elif-soylu", from: "candidate", text: "Merhaba, görüşme saatini onayladım. Hazırlamamı istediğiniz bir şey var mı?", at: now - 4 * 3_600_000, read: false },
@@ -315,6 +321,9 @@ export const canInvite = (app: Application) =>
 export const noticesOf = (d: Db, role: Role, jobs: Job[] = d.jobs) =>
   d.notices.filter((n) => n.to === role && ((n.kind !== "newJob" && n.kind !== "match") || jobs.some((j) => j.id === n.jobId && !j.closed)));
 
+/** Değerlendirme, kesinleşen görüşme saatinden sonra yazılır. */
+export const canAssess = (app: Application, now = Date.now()) => app.interview?.status === "confirmed" && app.interview.chosen! <= now;
+
 const toggle = (list: string[], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
 
 export const isCompanyJob = (job?: Job) => job?.owned ?? job?.company === COMPANY;
@@ -328,6 +337,16 @@ export const busySlots = (d: Db, exceptAppId?: string) =>
     ...(d.invites ?? []).flatMap((v) => v.slots.filter((s) => s.text === v.chosen && s.at).map((s) => s.at!)),
     ...(d.applications.find((a) => a.id === exceptAppId)?.interview?.busy ?? []),
   ]);
+
+async function changeEvidence(path: string, body: unknown): Promise<string | null> {
+  const account = getAccount();
+  const problem = await direct("POST", path, body);
+  if (problem === null && getAccount() === account) {
+    rev = "";
+    await refresh();
+  }
+  return problem;
+}
 
 export const actions = {
   toggleSavedCandidate(id: string) {
@@ -392,6 +411,7 @@ export const actions = {
         ...d,
         applications: d.applications.filter((a) => a.id !== appId),
         messages: d.messages.filter((m) => m.appId !== appId),
+        assessments: d.assessments?.filter((a) => a.appId !== appId),
         notices: isCompanyJob(d.jobs.find((j) => j.id === app.jobId))
           ? notify(d.notices, { to: "company", kind: "withdrawn", candidateId: app.candidateId, name: findCandidate(d, app.candidateId)?.name, jobId: app.jobId })
           : d.notices,
@@ -575,6 +595,17 @@ export const actions = {
     void save("DELETE", `notes/${id}`);
   },
 
+  /** Kaydedilemezse false döner. */
+  async assess(appId: string, ratings: Record<string, number>, note: string): Promise<boolean> {
+    if (remote()) return (await save("PUT", `applications/${appId}/assessment`, { ratings, note })).ok;
+    update((d) => ({ ...d, assessments: [{ appId, ratings, note, at: Date.now() }, ...(d.assessments ?? []).filter((a) => a.appId !== appId)] }));
+    return true;
+  },
+
+  /** Dosya sunucuda incelenir. Başarılıysa null, değilse sunucunun açıklaması döner. */
+  dispute: (body: { skill: string; url: string; note: string; remove: boolean }) => changeEvidence("web/disputes", body),
+  withdrawDispute: (skill: string) => changeEvidence("web/disputes/withdraw", { skill, remove: false }),
+
   sendMessage(appId: string, from: Role, text: string) {
     if (!text.trim()) return;
     update((d) =>
@@ -641,6 +672,27 @@ export const actions = {
   },
   changePassword: (oldPassword: string, newPassword: string) =>
     direct("POST", "auth/change-password", { userId: getAccount()?.id, oldPassword, newPassword }),
+
+  /** Hesaba bağlı bütün kayıtları JSON dosyası olarak indirir. */
+  async downloadData(): Promise<boolean> {
+    const account = getAccount();
+    if (!account) return false;
+    try {
+      const data = await request("GET", "web/export", undefined, account.token);
+      downloadFile("devmatch-verilerim.json", "application/json", JSON.stringify(data, null, 2));
+      return true;
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401 && getAccount() === account) signOut();
+      return false;
+    }
+  },
+  /** Geri alınamaz. Başarılıysa oturumu kapatır ve null döner. */
+  async deleteAccount(password: string): Promise<string | null> {
+    const account = getAccount();
+    const problem = await direct("POST", "web/account/delete", { password });
+    if (problem === null && getAccount() === account) signOut();
+    return problem;
+  },
 
   dismissFailure: () => setSync({ failed: null }),
 

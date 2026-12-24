@@ -1,7 +1,7 @@
 // src/pages/LandingAuthPage.tsx
 import React, { useEffect, useRef, useState } from "react";
 import { ArrowRight, Compass, Play, RefreshCw } from "lucide-react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import {
   DissolveInput,
   InputShake,
@@ -13,6 +13,7 @@ import {
 } from "../components/TransitionsUI";
 import LandingTour from "../components/shell/LandingTour";
 import { useTour } from "../components/shell/TourBar";
+import { InfoLinks } from "../components/ui/PlainPage";
 import Logo from "../components/ui/Logo";
 import { ApiError, login, register } from "../lib/api";
 import { pointerLight } from "../lib/pointerLight";
@@ -292,6 +293,11 @@ export default function LandingAuthPage() {
               )}
             </button>
 
+            {!isLogin && (
+              <p className="pt-3 text-center text-[13px] leading-relaxed text-muted">
+                {t("prv.signup")} <Link to="/gizlilik" className="text-soft underline underline-offset-2 hover:text-fg">{t("info.privacy")}</Link>
+              </p>
+            )}
             {serverError && <p role="alert" className="pt-3 text-center text-[13px] leading-relaxed text-(--danger)">{t(serverError)}</p>}
 
             <div className="flex items-center gap-4 py-3 text-[13px] text-muted">
@@ -333,6 +339,7 @@ export default function LandingAuthPage() {
           className="pointer-events-none absolute -top-40 right-[-22vw] aspect-[8/5] w-[1250px] bg-(image:--art) bg-cover [mask-image:radial-gradient(closest-side,#000_62%,transparent)]"
         />
         <LandingTour />
+        <InfoLinks className="relative mt-20 justify-center" />
       </section>
     </main>
   );

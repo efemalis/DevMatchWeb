@@ -1,8 +1,10 @@
 import { ArrowLeft, FileDown, MessageCircle } from "lucide-react";
 import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
+import { DisputeList } from "../components/evidence/Disputes";
 import EvidenceExplorer from "../components/evidence/EvidenceExplorer";
 import SkillTimeline from "../components/evidence/SkillTimeline";
+import AssessmentPanel from "../components/match/AssessmentPanel";
 import CvView from "../components/match/CvView";
 import MatchBreakdown from "../components/match/MatchBreakdown";
 import NotesPanel from "../components/match/NotesPanel";
@@ -20,7 +22,7 @@ import { useT } from "../lib/prefs";
 import { actions, canInvite, findCandidate, isCompanyJob, useDb } from "../lib/store";
 import { hasTimeline } from "../lib/timeline";
 
-const TABS = ["evidence", "match", "questions", "notes", "cv"] as const;
+const TABS = ["evidence", "match", "questions", "assessment", "notes", "cv"] as const;
 type Tab = (typeof TABS)[number];
 
 export default function CandidatePage() {
@@ -133,7 +135,7 @@ export default function CandidatePage() {
         </div>
       </div>
 
-      <div id="sekmeler" className="mb-5 mt-8 max-w-2xl scroll-mt-6">
+      <div id="sekmeler" className="mb-5 mt-8 max-w-3xl scroll-mt-6">
         <SlidingTabs<Tab>
           activeTab={tab}
           onChange={setTab}
@@ -141,7 +143,7 @@ export default function CandidatePage() {
         />
       </div>
       <div key={tab} className="fade">
-        {!scanned && tab !== "notes" && (
+        {!scanned && tab !== "notes" && tab !== "assessment" && (
           <Empty title={t("cand.unscannedTitle")} hint={t("cand.unscannedHint", { name: candidate.name })}>
             <Link to={`/mesajlar?app=${app.id}`} className="btn btn-solid">
               <MessageCircle className="h-4 w-4" />
@@ -152,6 +154,7 @@ export default function CandidatePage() {
         {scanned && tab === "evidence" && (
           <>
             <EvidenceExplorer candidate={candidate} claimId={claimId} />
+            <DisputeList candidate={candidate} />
             {hasTimeline(candidate) && <section className="glass mt-5 rounded-[30px] p-6 sm:p-8"><SkillTimeline candidate={candidate} /></section>}
           </>
         )}
@@ -163,6 +166,7 @@ export default function CandidatePage() {
           />
         )}
         {scanned && tab === "questions" && <QuestionList candidate={candidate} job={job} onClaim={openClaim} />}
+        {tab === "assessment" && <AssessmentPanel key={app.id} app={app} job={job} candidate={candidate} />}
         {tab === "notes" && <NotesPanel candidateId={candidate.id} />}
         {scanned && tab === "cv" && <CvView candidate={candidate} />}
       </div>

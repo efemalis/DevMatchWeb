@@ -1,11 +1,13 @@
 import { FileDown } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { DisputeList } from "../components/evidence/Disputes";
 import CodeView from "../components/evidence/CodeView";
 import { OwnerBadge } from "../components/evidence/GitHubOwner";
 import { EvidenceBar, EvidenceLegend, StatusMark } from "../components/evidence/Status";
 import SkillTimeline from "../components/evidence/SkillTimeline";
 import CopyLink from "../components/ui/CopyLink";
+import { InfoLinks } from "../components/ui/PlainPage";
 import Logo from "../components/ui/Logo";
 import { Empty } from "../components/ui/PageHead";
 import { ME } from "../data/candidates";
@@ -125,7 +127,7 @@ export default function PublicProfilePage() {
                     {candidate.claims.filter((c) => c.status === s).map((c) => (
                       <li key={c.id} className="keep">
                         <p className="flex items-start gap-3 text-sm font-medium leading-5 text-fg"><StatusMark status={s} />{c.text}</p>
-                        {c.snippets[0] && <div className="mt-3.5"><CodeView snippet={c.snippets[0]} status={s} /></div>}
+                        {c.snippets[0] && <div className="mt-3.5"><CodeView snippet={c.snippets[0]} status={s} authors={candidate.authors?.[c.snippets[0].repo]} /></div>}
                       </li>
                     ))}
                   </ul>
@@ -133,6 +135,8 @@ export default function PublicProfilePage() {
               ))}
             </article>
           )}
+          {candidate && !hidden && <DisputeList candidate={candidate} />}
+          <InfoLinks className="no-print mt-8" />
         </main>
       </div>
     </div>

@@ -1,4 +1,4 @@
-import type { ScanErrorCode, ScanStage } from "../types";
+import type { Authors, ScanErrorCode, ScanStage } from "../types";
 import { isVendored, pickFiles, SKILLS } from "./skills";
 
 /** Taramanın GitHub'dan aldığı her şey. Puanlama yalnızca buna bakar. */
@@ -10,6 +10,8 @@ export interface RepoFacts {
   createdAt: number;
   pushedAt: number;
   commits: number;
+  /** GitHub bildirmediyse yoktur. */
+  authors?: Authors;
   paths: string[];
   files: { path: string; text: string }[];
 }
@@ -47,9 +49,9 @@ interface ApiRepo {
 
 export type OnStep = (stage: ScanStage, percent: number, ...lines: string[]) => void;
 
-/** Girişsiz API saatte 60 istek verir; repo başına 2 istek harcanır. */
+/** Girişsiz API saatte 60 istek verir; repo başına 3 istek harcanır. */
 export const MAX_REPOS = 8;
-const MAX_FILE = 60_000;
+export const MAX_FILE = 60_000;
 const CACHE_MS = 30 * 60_000;
 const YEAR = 365 * 86_400_000;
 
@@ -91,18 +93,32 @@ export function countFromLink(link: string | null, length: number) {
 const LANGUAGES = SKILLS.filter((s) => s.ext);
 export const hasExt = (path: string, ext: string[]) => ext.includes(path.slice(path.lastIndexOf(".") + 1).toLowerCase()) && !isVendored(path);
 
+/** GitHub'ın katkı listesi; en çok katkı veren 100 kişi. */
+export function countAuthors(list: { login?: string; type: string; contributions: number }[], login: string): Authors | undefined {
+  const authors: Authors = { own: 0, others: 0, unknown: 0 };
+  for (const { login: who, type, contributions } of list) {
+    if (type === "Bot" || who?.endsWith("[bot]")) continue;
+    authors[!who ? "unknown" : who.toLowerCase() === login.toLowerCase() ? "own" : "others"] += contributions;
+  }
+  return authors.own + authors.others + authors.unknown > 0 ? authors : undefined;
+}
+
+/** Commit'lerin en az %90'ı başka hesaplara aitse repo kişinin emeğini göstermez. Sahibi belirsiz commit'ler aleyhe sayılmaz. */
+export const isBorrowed = (a?: Authors) => a !== undefined && a.others * 10 >= (a.own + a.others + a.unknown) * 9;
+
 /** Her dil için tek bir kaynak dosya okunur; dosyayı en çok içeren repodan. */
-function pickSources(repos: RepoFacts[]) {
+export function pickSources(repos: RepoFacts[]) {
   return LANGUAGES.flatMap(({ ext }) => {
-    const counted = repos.map((repo) => ({ repo, own: repo.paths.filter((p) => hasExt(p, ext!) && !/\.(min|config|d)\.\w+$/.test(p)) }));
-    const best = counted.sort((a, b) => b.own.length - a.own.length)[0];
-    if (!best?.own.length) return [];
+    const counted = repos.map((repo) => ({ repo, own: repo.paths.filter((p) => hasExt(p, ext!) && !/\.(min|config|d)\.\w+$/.test(p)) })).filter((c) => c.own.length > 0);
+    // Kişinin kendi yazdığı repo öne alınır.
+    const best = counted.sort((a, b) => Number(isBorrowed(a.repo.authors)) - Number(isBorrowed(b.repo.authors)) || b.own.length - a.own.length)[0];
+    if (!best) return [];
     const path = [...best.own].sort((a, b) => a.split("/").length - b.split("/").length || a.length - b.length)[0];
     return [{ repo: best.repo, path }];
   });
 }
 
-const cacheKey = (user: string) => `devmatch.github.2.${user.toLowerCase()}`;
+const cacheKey = (user: string) => `devmatch.github.3.${user.toLowerCase()}`;
 
 function cached(user: string): Snapshot | null {
   try {
@@ -134,7 +150,7 @@ export async function fetchSnapshot(user: string, signal: AbortSignal, onStep: O
 
   const left = Number(listRes.headers.get("x-ratelimit-remaining") ?? 60);
   const reset = Number(listRes.headers.get("x-ratelimit-reset"));
-  const chosen = chooseRepos(eligible, Math.min(MAX_REPOS, Math.floor(left / 2)));
+  const chosen = chooseRepos(eligible, Math.min(MAX_REPOS, Math.floor(left / 3)));
   if (chosen.length === 0) throw new ScanError("limit", reset ? reset * 1000 : undefined);
 
   const since = new Date(Date.now() - YEAR).toISOString();
@@ -142,9 +158,10 @@ export async function fetchSnapshot(user: string, signal: AbortSignal, onStep: O
   for (const [i, r] of chosen.entries()) {
     onStep("fetching", 12 + Math.round((i / chosen.length) * 40), `${profile.login}/${r.name}`);
     const base = `/repos/${encodeURIComponent(profile.login)}/${encodeURIComponent(r.name)}`;
-    const [tree, commits] = await Promise.all([
+    const [tree, commits, people] = await Promise.all([
       api(`${base}/git/trees/${encodeURIComponent(r.default_branch)}?recursive=1`, signal),
       api(`${base}/commits?per_page=1&since=${since}&author=${encodeURIComponent(profile.login)}`, signal),
+      api(`${base}/contributors?per_page=100&anon=1`, signal),
     ]);
     if (!tree.ok) continue; // Boş veya erişime kapatılmış repo.
     const { tree: nodes } = (await tree.json()) as { tree: { path: string; type: string; size?: number }[] };
@@ -156,6 +173,8 @@ export async function fetchSnapshot(user: string, signal: AbortSignal, onStep: O
       createdAt: Date.parse(r.created_at),
       pushedAt: Date.parse(r.pushed_at),
       commits: commits.ok ? countFromLink(commits.headers.get("link"), ((await commits.json()) as unknown[]).length) : 0,
+      // Boş repoda 204, geçmişi çok büyük repoda 403 döner.
+      authors: people.status === 200 ? countAuthors((await people.json()) as Parameters<typeof countAuthors>[0], profile.login) : undefined,
       paths: nodes.filter((n) => n.type === "blob" && (n.size ?? 0) <= MAX_FILE).map((n) => n.path),
       files: [],
     });

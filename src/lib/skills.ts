@@ -35,6 +35,8 @@ const RUST = /(^|\/)Cargo\.toml$/;
 export const DOCKERFILE = /(^|\/)([\w-]+\.)?Dockerfile(\.[\w-]+)?$/i;
 export const COMPOSE = /(^|\/)(docker-)?compose([.-][\w.-]+)?\.ya?ml$/;
 export const CI = /^\.github\/workflows\/[^/]+\.ya?ml$|^\.gitlab-ci\.yml$|^azure-pipelines\.yml$|^Jenkinsfile$/;
+/** Test kodu yazılmış dosya; Flutter şablonunun hazır testi sayılmaz. */
+const TEST_FILE = /(?<!(^|\/)widget)_test\.(go|dart|py|rs)$|(^|\/)test_[^/]+\.py$|\.(test|spec)\.[cm]?[jt]sx?$|(Test|Tests|Spec)\.(cs|java|kt|swift|php)$|_spec\.rb$/;
 const SQL = /\.sql$/i;
 const YAML = /\.ya?ml$/;
 const TF = /\.tf$/;
@@ -44,9 +46,15 @@ const npm = (names: string): Rule => ({ file: PKG, line: new RegExp(`"(?:${names
 const nuget = (ids: string): Rule => ({ file: PROJ, line: new RegExp(`<Package(?:Reference|Version)\\s[^>]*(?:Include|Update)="(?:${ids})`, "i") });
 const pub = (names: string): Rule => ({ file: PUB, line: new RegExp(`^\\s+(?:${names})\\s*:`) });
 const py = (names: string): Rule => ({ file: PY, line: new RegExp(`(?:^|["'])\\s*(?:${names})(?=[\\s=<>~!\\[;,"']|$)`, "i") });
-const go = (path: string): Rule => ({ file: GO, line: new RegExp(path) });
+/** Başka bir paketin getirdiği ("// indirect") bağımlılık kişinin kullandığı teknoloji değildir. */
+const go = (path: string): Rule => ({ file: GO, line: new RegExp(`^(?!.*//\\s*indirect).*(?:${path})`) });
 const jvm = (id: string): Rule => ({ file: JVM, line: new RegExp(id) });
 const image = (name: string): Rule => ({ file: COMPOSE, line: new RegExp(`image:\\s*["']?(?:[\\w.-]+/)*(?:${name})\\b`), weak: true });
+const gem = (names: string): Rule => ({ file: GEM, line: new RegExp(`^\\s*gem\\s+["'](?:${names})["']`) });
+const composer = (names: string): Rule => ({ file: PHP, line: new RegExp(`"(?:${names})"\\s*:`) });
+const cargo = (names: string): Rule => ({ file: RUST, line: new RegExp(`^(?:${names})\\s*=`) });
+const spm = (names: string): Rule => ({ file: /(^|\/)Package\.swift$/, line: new RegExp(`url:\\s*"[^"]*(?:${names})`) });
+const prisma = (provider: string): Rule => ({ file: /\.prisma$/, line: new RegExp(`^\\s*provider\\s*=\\s*"${provider}"`) });
 const weak = (r: Rule): Rule => ({ ...r, weak: true });
 
 /** Türkçe harfleri de sınır sayar: "Reactive" veya "NoSQL" yanlış eşleşmez. */
@@ -74,7 +82,7 @@ export const SKILLS: Skill[] = [
   { name: "Svelte", cv: word("Svelte(?:Kit)?"), rules: [npm("svelte|@sveltejs/kit")], proof: "package.json: svelte" },
   { name: "Tailwind CSS", cv: word("Tailwind(?:\\s?CSS)?"), aliases: ["tailwind", "tailwindcss"], rules: [npm("tailwindcss")], proof: "package.json: tailwindcss" },
   { name: "Redux", cv: word("Redux"), rules: [npm("redux|@reduxjs/toolkit")], proof: "package.json: @reduxjs/toolkit" },
-  { name: "Node.js", cv: word("Node(?:\\.?js)?"), aliases: ["node", "nodejs"], rules: [npm("express|fastify|koa|@nestjs/core|hono|@hapi/hapi"), weak(npm("@types/node|nodemon")), weak({ file: DOCKERFILE, line: /^FROM\s+(?:[\w./-]+\/)?node[:\s]/i })], proof: "package.json: express" },
+  { name: "Node.js", cv: word("Node(?:\\.?js)?"), aliases: ["node", "nodejs"], rules: [npm("express|fastify|koa|@nestjs/core|hono|@hapi/hapi|electron"), weak(npm("@types/node|nodemon")), weak({ file: DOCKERFILE, line: /^FROM\s+(?:[\w./-]+\/)?node[:\s]/i })], proof: "package.json: express" },
   { name: "Express", cv: word("Express(?:\\.?js)?", "u"), aliases: ["express.js", "expressjs"], rules: [npm("express")], proof: "package.json: express" },
   { name: "NestJS", cv: word("Nest\\.?js"), aliases: ["nest.js"], rules: [npm("@nestjs/core")], proof: "package.json: @nestjs/core" },
   { name: "GraphQL", cv: word("GraphQL"), rules: [npm("graphql|@apollo/server|@apollo/client|apollo-server"), nuget("HotChocolate|GraphQL"), pub("graphql(?:_flutter)?"), py("graphene|strawberry-graphql|ariadne"), go("99designs/gqlgen"), { file: /\.(graphql|gql)$/ }], proof: "*.graphql" },
@@ -103,7 +111,7 @@ export const SKILLS: Skill[] = [
   { name: "Go", cv: /(?<![\p{L}\d])(?:Go(?! to\b)|Golang)(?![\p{L}\d])/u, aliases: ["golang"], ext: ["go"], rules: [{ file: GO }], proof: "go.mod" },
   { name: "Rust", cv: word("Rust", "u"), ext: ["rs"], rules: [{ file: RUST }], proof: "Cargo.toml" },
   { name: "PHP", cv: word("PHP"), ext: ["php"], rules: [{ file: PHP }], proof: "composer.json" },
-  { name: "Laravel", cv: word("Laravel"), rules: [{ file: PHP, line: /"laravel\/framework"/ }], proof: "composer.json: laravel/framework" },
+  { name: "Laravel", cv: word("Laravel"), rules: [composer("laravel/framework|illuminate/[\\w-]+")], proof: "composer.json: laravel/framework" },
   { name: "Ruby", cv: word("Ruby(?: on Rails)?|Rails"), aliases: ["rails", "ruby on rails"], ext: ["rb"], rules: [{ file: GEM }], proof: "Gemfile" },
   { name: "C++", cv: word("C\\+\\+"), ext: ["cpp", "cc", "cxx", "hpp"], rules: [weak({ file: /(^|\/)CMakeLists\.txt$/ })], proof: "*.cpp" },
 
@@ -118,11 +126,11 @@ export const SKILLS: Skill[] = [
     ],
     proof: "*.sql",
   },
-  { name: "PostgreSQL", cv: word("Postgre(?:s|SQL)"), aliases: ["postgres"], rules: [nuget("Npgsql"), npm("pg|postgres"), py("psycopg2?(?:-binary)?|asyncpg"), jvm("org\\.postgresql"), go("jackc/pgx|lib/pq"), image("postgres|postgis")], proof: ".csproj: Npgsql" },
-  { name: "MySQL", cv: word("MySQL|MariaDB"), aliases: ["mariadb"], rules: [nuget("Pomelo\\.EntityFrameworkCore\\.MySql|MySql"), npm("mysql2?"), py("pymysql|mysqlclient|mysql-connector-python"), jvm("mysql-connector"), go("go-sql-driver/mysql"), image("mysql|mariadb")], proof: "package.json: mysql2" },
-  { name: "SQLite", cv: word("SQLite"), rules: [nuget("Microsoft\\.(?:EntityFrameworkCore|Data)\\.Sqlite"), npm("sqlite3|better-sqlite3"), pub("sqflite|drift|sqlite3"), go("go-sqlite3")], proof: "pubspec.yaml: sqflite" },
-  { name: "MongoDB", cv: word("Mongo(?:DB|ose)?"), aliases: ["mongo"], rules: [nuget("MongoDB\\."), npm("mongodb|mongoose"), py("pymongo|motor"), go("mongodb\\.org/mongo-driver|mongodb/mongo-go-driver"), jvm("mongodb"), image("mongo")], proof: "package.json: mongoose" },
-  { name: "Redis", cv: word("Redis"), rules: [nuget("StackExchange\\.Redis|Microsoft\\.Extensions\\.Caching\\.StackExchangeRedis"), npm("redis|ioredis"), py("redis"), go("redis/go-redis|go-redis/redis"), jvm("spring-boot-starter-data-redis|jedis"), image("redis")], proof: "package.json: ioredis" },
+  { name: "PostgreSQL", cv: word("Postgre(?:s|SQL)"), aliases: ["postgres"], rules: [nuget("Npgsql"), npm("pg|postgres"), py("psycopg2?(?:-binary)?|asyncpg"), jvm("org\\.postgresql"), go("jackc/pgx|lib/pq"), gem("pg"), cargo("postgres|tokio-postgres"), prisma("postgresql"), image("postgres|postgis")], proof: ".csproj: Npgsql" },
+  { name: "MySQL", cv: word("MySQL|MariaDB"), aliases: ["mariadb"], rules: [nuget("Pomelo\\.EntityFrameworkCore\\.MySql|MySql"), npm("mysql2?"), py("pymysql|mysqlclient|mysql-connector-python"), jvm("mysql-connector"), go("go-sql-driver/mysql"), gem("mysql2"), cargo("mysql"), prisma("mysql"), image("mysql|mariadb")], proof: "package.json: mysql2" },
+  { name: "SQLite", cv: word("SQLite"), rules: [nuget("Microsoft\\.(?:EntityFrameworkCore|Data)\\.Sqlite"), npm("sqlite3|better-sqlite3"), pub("sqflite|drift|sqlite3"), go("go-sqlite3|modernc\\.org/sqlite|glebarez/sqlite|gorm\\.io/driver/sqlite"), gem("sqlite3"), cargo("rusqlite"), jvm("sqlite-jdbc"), spm("SQLite\\.swift|GRDB\\.swift"), prisma("sqlite")], proof: "pubspec.yaml: sqflite" },
+  { name: "MongoDB", cv: word("Mongo(?:DB|ose)?"), aliases: ["mongo"], rules: [nuget("MongoDB\\."), npm("mongodb|mongoose"), py("pymongo|motor"), go("mongodb\\.org/mongo-driver|mongodb/mongo-go-driver"), jvm("mongodb"), gem("mongoid|mongo"), composer("mongodb/mongodb"), cargo("mongodb"), prisma("mongodb"), image("mongo")], proof: "package.json: mongoose" },
+  { name: "Redis", cv: word("Redis"), rules: [nuget("StackExchange\\.Redis|Microsoft\\.Extensions\\.Caching\\.StackExchangeRedis"), npm("redis|ioredis"), py("redis"), go("redis/go-redis|go-redis/redis"), jvm("spring-boot-starter-data-redis|jedis"), gem("redis"), composer("predis/predis"), cargo("redis"), image("redis")], proof: "package.json: ioredis" },
   { name: "Firebase", cv: word("Fire(?:base|store)"), aliases: ["firestore"], rules: [npm("firebase|firebase-admin"), pub("firebase_core|cloud_firestore"), nuget("FirebaseAdmin"), jvm("com\\.google\\.firebase"), py("firebase-admin")], proof: "pubspec.yaml: firebase_core" },
   { name: "RabbitMQ", cv: word("RabbitMQ"), rules: [nuget("RabbitMQ\\.Client|MassTransit\\.RabbitMQ"), npm("amqplib"), py("pika"), go("rabbitmq/amqp091-go"), jvm("spring-boot-starter-amqp"), image("rabbitmq")], proof: ".csproj: RabbitMQ.Client" },
   { name: "Kafka", cv: word("(?:Apache )?Kafka"), aliases: ["apache kafka"], rules: [nuget("Confluent\\.Kafka"), npm("kafkajs"), py("kafka-python|confluent-kafka"), go("segmentio/kafka-go|IBM/sarama"), jvm("kafka"), image("kafka|cp-kafka")], proof: "go.mod: kafka-go" },
@@ -131,11 +139,11 @@ export const SKILLS: Skill[] = [
   { name: "Docker", cv: word("Docker(?:[ -]Compose|ize)?"), rules: [{ file: DOCKERFILE, line: /^\s*FROM\s/i }, weak({ file: COMPOSE })], proof: "Dockerfile" },
   { name: "Kubernetes", cv: word("Kubernetes|K8s|Helm", "iu"), aliases: ["k8s", "helm"], rules: [{ file: YAML, line: /^kind:\s*(?:Deployment|StatefulSet|DaemonSet|Service|Ingress)\b/ }, { file: /(^|\/)Chart\.yaml$/ }], proof: "deploy/*.yaml: kind: Deployment" },
   { name: "Terraform", cv: word("Terraform"), rules: [{ file: TF }], proof: "main.tf" },
-  { name: "CI/CD", cv: word("CI ?/ ?CD|GitHub Actions|GitLab CI|Jenkins|Azure DevOps"), aliases: ["github actions", "ci"], rules: [{ file: CI, line: /^\s*(?:-\s+)?(?:run|script|uses|stage|task)\b/ }], proof: ".github/workflows/*.yml" },
+  { name: "CI/CD", cv: word("CI ?/ ?CD|GitHub Actions|GitLab CI|Jenkins|Azure DevOps"), aliases: ["github actions", "ci"], rules: [{ file: CI, line: /^\s*(?:-\s+)?(?:(?:run|script|stage|task)\b|uses:(?!\s*actions\/(?:stale|labeler|first-interaction|checkout)\b))/ }], proof: ".github/workflows/*.yml" },
   { name: "AWS", cv: word("AWS|Amazon Web Services", "u"), rules: [nuget("AWSSDK\\."), npm("aws-sdk|@aws-sdk/[\\w-]+|aws-cdk-lib"), py("boto3"), go("aws/aws-sdk-go"), { file: TF, line: /"aws(?:_\w+)?"/ }], proof: "package.json: @aws-sdk" },
   { name: "Azure", cv: word("Azure(?! DevOps)"), rules: [nuget("Azure\\.|Microsoft\\.Azure"), npm("@azure/[\\w-]+"), py("azure-[\\w-]+"), { file: TF, line: /"azurerm(?:_\w+)?"/ }], proof: ".csproj: Azure.*" },
-  { name: "JWT", cv: word("JWT|JSON Web Token"), rules: [nuget("Microsoft\\.AspNetCore\\.Authentication\\.JwtBearer|System\\.IdentityModel\\.Tokens\\.Jwt"), npm("jsonwebtoken|@nestjs/jwt|jose"), py("pyjwt|python-jose|djangorestframework-simplejwt"), jvm("jjwt"), go("golang-jwt/jwt")], proof: ".csproj: JwtBearer" },
-  { name: "Test", cv: word("(?:unit|birim|entegrasyon|integration|e2e)[ -]?test\\p{L}*|xUnit|NUnit|Jest|Vitest|pytest|JUnit|Cypress|Playwright"), aliases: ["xunit", "jest", "vitest", "pytest", "junit", "unit test"], rules: [nuget("xunit|NUnit|MSTest"), npm("jest|vitest|mocha|cypress|@playwright/test|@testing-library/\\w+"), py("pytest"), jvm("junit"), weak(pub("flutter_test"))], proof: "package.json: vitest" },
+  { name: "JWT", cv: word("JWT|JSON Web Token"), rules: [nuget("Microsoft\\.AspNetCore\\.Authentication\\.JwtBearer|System\\.IdentityModel\\.Tokens\\.Jwt"), npm("jsonwebtoken|@nestjs/jwt|jose"), py("pyjwt|python-jose|djangorestframework-simplejwt"), jvm("jjwt"), go("golang-jwt/jwt"), gem("jwt"), composer("lcobucci/jwt|firebase/php-jwt"), cargo("jsonwebtoken")], proof: ".csproj: JwtBearer" },
+  { name: "Test", cv: word("(?:unit|birim|entegrasyon|integration|e2e)[ -]?test\\p{L}*|xUnit|NUnit|Jest|Vitest|pytest|JUnit|Cypress|Playwright"), aliases: ["xunit", "jest", "vitest", "pytest", "junit", "unit test"], rules: [nuget("xunit|NUnit|MSTest"), npm("jest|vitest|mocha|cypress|@playwright/test|@testing-library/\\w+"), py("pytest"), jvm("junit"), gem("rspec|rspec-rails|minitest"), composer("phpunit/phpunit|pestphp/pest"), { file: TEST_FILE, line: /\b(?:assert|expect|test|it|describe|should)/i }, weak(pub("flutter_test"))], proof: "package.json: vitest" },
 ];
 
 const lower = (s: string) => s.trim().toLocaleLowerCase("en");
@@ -166,7 +174,7 @@ export const PICKS: [RegExp, number][] = [
   [DOCKERFILE, 2], [COMPOSE, 1], [CI, 2], [SQL, 2], [TF, 1],
   [/(^|\/)(k8s|kubernetes|deploy(ments?)?|helm|manifests?)\/.*\.ya?ml$/, 2],
   [/(^|\/)(tsconfig\.json|Chart\.yaml|CMakeLists\.txt|Package\.swift|ProjectSettings\/ProjectVersion\.txt)$/, 1],
-  [/\.(graphql|gql)$/, 1],
+  [/\.(graphql|gql)$/, 1], [TEST_FILE, 1], [/\.prisma$/, 1],
 ];
 
 const depth = (path: string) => path.split("/").length;

@@ -15,6 +15,14 @@ export interface CodeSnippet {
   url?: string;
 }
 
+/** Bir repodaki commit'lerin kime ait olduğu; botlar sayılmaz. */
+export interface Authors {
+  own: number;
+  others: number;
+  /** E-postası hiçbir GitHub hesabına bağlı olmayan commit'ler; kişinin kendisi de olabilir. */
+  unknown: number;
+}
+
 export interface Claim {
   id: string;
   /** CV'de geçen ifade; adayın kendi metni olduğu için çevrilmez. */
@@ -24,6 +32,23 @@ export interface Claim {
   /** Birden çok teknoloji içeren iddiada her birinin kendi durumu. */
   skillStatus?: Record<string, EvidenceStatus>;
   snippets: CodeSnippet[];
+}
+
+/** Geliştiricinin tarama sonucuna itirazı; `none` gösterilen dosyada kanıt bulunamadığını söyler. */
+export interface Dispute {
+  skill: string;
+  result: "verified" | "partial" | "none" | "removed";
+  note: string;
+  at: number;
+  url?: string;
+}
+
+/** Şirketin mülakattan sonraki iç değerlendirmesi; aday görmez. Puanı olmayan teknoloji sorulmamıştır. */
+export interface Assessment {
+  appId: string;
+  ratings: Record<string, number>;
+  note: string;
+  at: number;
 }
 
 /** CV metninden çıkarılan, henüz denetlenmemiş iddia. */
@@ -71,9 +96,12 @@ export interface Candidate {
   claims: Claim[];
   /** CV'de geçmeyen ama kodda görülen teknolojiler. */
   extra?: Claim[];
+  disputes?: Dispute[];
   /** Yalnızca gerçek taramada; örnek profillerde repolardan hesaplanır. */
   timeline?: TimelineRow[];
   repos: Repo[];
+  /** Taranan her reponun commit sahipliği; GitHub bildirmediyse o repo yer almaz. */
+  authors?: Record<string, Authors>;
   experience: { role: string; company: string; period: string; bullets: string[] }[];
   education: { degree: string; school: string; year: string }[];
   languages: string[];

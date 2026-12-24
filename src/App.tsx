@@ -1,5 +1,6 @@
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import Shell, { Only } from "./components/shell/Shell";
+import AccuracyPage from "./pages/AccuracyPage";
 import ApplicationsPage from "./pages/ApplicationsPage";
 import BoardPage from "./pages/BoardPage";
 import CalendarPage from "./pages/CalendarPage";
@@ -13,6 +14,7 @@ import MessagesPage from "./pages/MessagesPage";
 import MyEvidencePage from "./pages/MyEvidencePage";
 import NotFoundPage from "./pages/NotFoundPage";
 import OverviewPage from "./pages/OverviewPage";
+import PrivacyPage from "./pages/PrivacyPage";
 import PublicProfilePage from "./pages/PublicProfilePage";
 import TailoredCvPage from "./pages/TailoredCvPage";
 import TalentPage from "./pages/TalentPage";
@@ -23,6 +25,8 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<LandingAuthPage />} />
+        <Route path="/dogruluk" element={<AccuracyPage />} />
+        <Route path="/gizlilik" element={<PrivacyPage />} />
         <Route path="/p/:id" element={<PublicProfilePage />} />
         <Route path="/ilanlar/:id/cv" element={<TailoredCvPage />} />
         <Route element={<Shell />}>

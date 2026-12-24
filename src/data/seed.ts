@@ -38,6 +38,8 @@ export function seedApplications(now: number): Application[] {
     id: `${jobId}--${candidateId}`, jobId, candidateId, stage, createdAt: now - daysAgo * DAY, ...extra,
   });
   const elif = workdayAt(now, 2, 14);
+  // Hafta sonuna denk gelirse ileri kayar; yine de geçmişte kalır.
+  const past = workdayAt(now, -4, 11);
   return [
     app("senior-dotnet", "ahmet-yilmaz", 11, "reviewing"),
     app("senior-dotnet", "zeynep-kaya", 9, "applied"),
@@ -50,6 +52,6 @@ export function seedApplications(now: number): Application[] {
     app("fullstack-mobile", "selin-acar", 5, "reviewing"),
     app("enterprise-backend", "mert-aydin", 3, "applied"),
     app("enterprise-backend", "zeynep-kaya", 1, "applied"),
-    app("enterprise-backend", "ahmet-yilmaz", 5, "offer"),
+    app("enterprise-backend", "ahmet-yilmaz", 9, "offer", { interview: { status: "confirmed", slots: [past], chosen: past, note: "" } }),
   ];
 }

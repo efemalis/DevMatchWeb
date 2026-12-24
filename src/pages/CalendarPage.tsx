@@ -8,7 +8,7 @@ import { addDays, fmtMonth, fmtSlot, fmtTime, fmtWeekday, startOfDay } from "../
 import { downloadIcs } from "../lib/ics";
 import { useT } from "../lib/prefs";
 import { useRole } from "../lib/session";
-import { findCandidate, isCompanyJob, useDb } from "../lib/store";
+import { canAssess, findCandidate, isCompanyJob, useDb } from "../lib/store";
 
 interface Entry {
   id: string;
@@ -51,6 +51,12 @@ export default function CalendarPage() {
     })
     .concat(direct)
     .sort((a, b) => a.at - b.at);
+
+  const waiting = company
+    ? db.applications
+        .filter((a) => a.stage !== "rejected" && canAssess(a) && isCompanyJob(db.jobs.find((j) => j.id === a.jobId)) && !db.assessments?.some((x) => x.appId === a.id))
+        .sort((a, b) => b.interview!.chosen! - a.interview!.chosen!)
+    : [];
 
   const today = startOfDay(Date.now());
   const upcoming = entries.filter((e) => e.at >= Date.now());
@@ -115,6 +121,22 @@ export default function CalendarPage() {
         </section>
 
         <section className="glass rounded-[30px] p-6 sm:p-7">
+          {waiting.length > 0 && (
+            <>
+              <h2 className="text-lg font-semibold text-fg">{t("asm.waiting")}</h2>
+              <ul className="mt-2">
+                {waiting.map((a) => (
+                  <li key={a.id}>
+                    <Link to={`/adaylar/${a.candidateId}?job=${a.jobId}&sekme=assessment`} className="block py-3">
+                      <span className="block text-sm font-medium text-fg">{findCandidate(db, a.candidateId)?.name}</span>
+                      <span className="mt-0.5 block text-[13px] text-soft">{fmtSlot(a.interview!.chosen!, lang)}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <hr className="hairline my-5" />
+            </>
+          )}
           <h2 className="text-lg font-semibold text-fg">{t("cal.upcoming")}</h2>
           {upcoming.length === 0 && (
             <p className="mt-3 text-sm leading-relaxed text-muted">

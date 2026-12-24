@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import BadgePanel from "../components/evidence/BadgePanel";
+import { DisputeAction, DisputeList } from "../components/evidence/Disputes";
 import EvidenceExplorer from "../components/evidence/EvidenceExplorer";
 import { OwnerBadge, VerifyOwner } from "../components/evidence/GitHubOwner";
 import ScanForm from "../components/evidence/ScanForm";
@@ -73,11 +74,14 @@ export default function MyEvidencePage() {
         <p className="mt-3 max-w-3xl text-[13px] leading-relaxed text-muted">
           {t("me.coverage", { n: live.repos, total: live.eligible, files: live.files })}
           {!live.cv && ` ${t("me.noCv")}`}
+          {!me.authors && ` ${t("aut.rescan")}`}{" "}
+          <Link to="/dogruluk" className="text-soft underline underline-offset-2 hover:text-fg">{t("info.accuracy")}</Link>
         </p>
       )}
       <OwnerBadge candidate={me} className="mt-3" />
       {locked && db.account?.githubCode && <VerifyOwner user={me.github} code={db.account.githubCode} />}
-      <div className="mt-8"><EvidenceExplorer key={live?.at ?? 0} candidate={me} claimId={params.get("iddia") ?? undefined} /></div>
+      <div className="mt-8"><EvidenceExplorer key={live?.at ?? 0} candidate={me} claimId={params.get("iddia") ?? undefined} action={db.account && live ? (c) => <DisputeAction key={c.id} claim={c} /> : undefined} /></div>
+      {db.account && live && <DisputeList candidate={me} own />}
       <section className="glass mt-5 rounded-[30px] p-6 sm:p-8"><SkillTimeline candidate={me} /></section>
       <BadgePanel candidate={me} />
 

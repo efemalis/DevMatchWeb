@@ -82,3 +82,22 @@ it("Flutter'ın kendi yazdığı dosyalar Swift, Kotlin veya C++ kanıtı sayıl
   const own = ["ios/Runner/Odeme.swift", "android/app/src/main/kotlin/com/example/m/Kamera.kt", "app/src/main/java/com/ornek/MainActivity.java", "src/main.cpp", "build.gradle.kts"];
   expect(own.filter(isVendored)).toEqual([]);
 });
+
+describe("katkı payı", () => {
+  const py = (name: string, authors?: { own: number; others: number; unknown: number }) => repo(name, { "requirements.txt": "flask==3.0", "a.py": "x", "b.py": "x", "c.py": "x", "tests/test_a.py": "x" }, { language: "Python", authors });
+
+  it("neredeyse tamamı başkasının olan repo tam kanıt sayılmaz", () => {
+    const r = py("kopya", { own: 1, others: 99, unknown: 0 });
+    expect(evidence("Flask", r).status).toBe("partial");
+    expect(evidence("Python", r).status).toBe("partial");
+    expect(buildProfile(snapshot(r), [], NOW).archScore).toBe(0);
+  });
+  it("ekip projesi, sahibi belirsiz commit ve bilinmeyen pay ceza almaz", () => {
+    for (const a of [{ own: 20, others: 80, unknown: 0 }, { own: 0, others: 2, unknown: 60 }, undefined]) expect(evidence("Flask", py("ekip", a)).status).toBe("verified");
+  });
+  it("kişinin kendi reposu varsa kanıt oradan gösterilir", () => {
+    const found = evidence("Python", py("kopya", { own: 0, others: 50, unknown: 0 }), py("benim", { own: 9, others: 0, unknown: 0 }));
+    expect(found).toMatchObject({ status: "verified", repos: ["benim"] });
+    expect(found.snippets[0].repo).toBe("benim");
+  });
+});

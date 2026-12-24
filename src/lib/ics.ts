@@ -1,3 +1,5 @@
+import { downloadFile } from "./download";
+
 const stamp = (ms: number) => new Date(ms).toISOString().replace(/[-:]|\.\d{3}/g, "");
 const escape = (s: string) => s.replace(/[\\;,]/g, "\\$&").replace(/\r?\n/g, "\\n");
 
@@ -47,10 +49,5 @@ export const icsOf = ({ id, at, title, detail }: CalendarEvent, now = Date.now()
     .join("\r\n");
 
 export function downloadIcs(event: CalendarEvent) {
-  const url = URL.createObjectURL(new Blob([icsOf(event)], { type: "text/calendar;charset=utf-8" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "mulakat.ics";
-  link.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  downloadFile("mulakat.ics", "text/calendar", icsOf(event));
 }

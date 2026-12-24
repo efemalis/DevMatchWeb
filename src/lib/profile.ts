@@ -1,6 +1,6 @@
 import { ME } from "../data/candidates";
 import type { ArchSignal, Candidate, Claim, CodeSnippet, CvClaim, EvidenceStatus, TimelineRow } from "../types";
-import { hasExt, type RepoFacts, type Snapshot } from "./github";
+import { hasExt, isBorrowed, type RepoFacts, type Snapshot } from "./github";
 import { CI, COMPOSE, DOCKERFILE, SKILLS, findSkill, type Skill } from "./skills";
 import { byStart } from "./timeline";
 
@@ -38,11 +38,15 @@ export interface Finding {
   repos: string[];
 }
 
-/** Bir teknolojinin repolardaki karşılığı. Doğrudan kanıt varsa dolaylı izler gösterilmez. */
+/**
+ * Bir teknolojinin repolardaki karşılığı. Doğrudan kanıt varsa dolaylı izler gösterilmez.
+ * Neredeyse tamamı başkasının olan repodaki kanıt dolaylı sayılır.
+ */
 export function findEvidence(skill: Skill, { login, repos }: Pick<Snapshot, "login" | "repos">): Finding {
   const direct: CodeSnippet[] = [];
   const indirect: CodeSnippet[] = [];
   const inSource: string[] = [];
+  const borrowed = new Set(repos.filter((r) => isBorrowed(r.authors)).map((r) => r.name));
   for (const repo of repos) {
     for (const { path, text } of repo.files) {
       for (const rule of skill.rules) {
@@ -50,21 +54,23 @@ export function findEvidence(skill: Skill, { login, repos }: Pick<Snapshot, "log
         const lines = text.split(/\r?\n/);
         const hits = rule.line ? lines.flatMap((l, i) => (!COMMENT.test(l) && rule.line!.test(l) ? [i + 1] : [])) : [1];
         if (hits.length === 0) continue;
-        (rule.weak ? indirect : direct).push(cut(login, repo, path, text, hits.slice(0, 6)));
+        (rule.weak || borrowed.has(repo.name) ? indirect : direct).push(cut(login, repo, path, text, hits.slice(0, 6)));
         break;
       }
     }
   }
   if (skill.ext) {
     const counts = repos.map((r) => ({ name: r.name, n: r.paths.filter((p) => hasExt(p, skill.ext!)).length }));
-    const total = counts.reduce((sum, c) => sum + c.n, 0);
+    const mine = counts.filter((c) => !borrowed.has(c.name)).reduce((sum, c) => sum + c.n, 0);
     inSource.push(...counts.filter((c) => c.n > 0).map((c) => c.name));
-    const sample = repos.flatMap((r) => r.files.filter((f) => hasExt(f.path, skill.ext!)).map((f) => cut(login, r, f.path, f.text, [])));
+    const samples = repos.flatMap((r) => r.files.filter((f) => hasExt(f.path, skill.ext!)).map((f) => cut(login, r, f.path, f.text, [])));
+    const own = samples.find((s) => !borrowed.has(s.repo));
     // Bir iki dosya kopyalanmış olabilir; dil için en az üç kaynak dosya aranır.
-    if (total > 0) (total >= 3 ? direct : indirect).push(...sample.slice(0, 1));
+    if (own && mine >= 3) direct.push(own);
+    else if (samples.length) indirect.push(own ?? samples[0]);
   }
   const reposOf = (list: CodeSnippet[]) => [...new Set([...list.map((s) => s.repo), ...inSource])];
-  if (direct.length) return { status: "verified", snippets: direct.slice(0, 3), repos: reposOf(direct) };
+  if (direct.length) return { status: "verified", snippets: direct.slice(0, 3), repos: reposOf(direct).filter((r) => !borrowed.has(r)) };
   if (indirect.length) return { status: "partial", snippets: indirect.slice(0, 3), repos: reposOf(indirect) };
   return { status: "missing", snippets: [], repos: [] };
 }
@@ -143,11 +149,13 @@ export function buildProfile(snapshot: Snapshot, cv: CvClaim[], now: number): Ca
   const claimed = new Set(cv.flatMap((c) => c.skills));
   const rest = SKILLS.map((s) => s.name).filter((n) => !claimed.has(n));
   const commits = snapshot.repos.reduce((n, r) => n + r.commits, 0);
-  const lastCommitDays = Math.max(0, Math.floor((now - Math.max(...snapshot.repos.map((r) => r.pushedAt))) / DAY));
-  const signals = archSignals(snapshot.repos);
+  const own = snapshot.repos.filter((r) => !isBorrowed(r.authors));
+  const base = own.length ? own : snapshot.repos;
+  const lastCommitDays = Math.max(0, Math.floor((now - Math.max(...base.map((r) => r.pushedAt))) / DAY));
+  const signals = archSignals(own);
 
   const byLanguage = new Map<string, number>();
-  for (const r of snapshot.repos) if (r.language) byLanguage.set(r.language, (byLanguage.get(r.language) ?? 0) + 1 + r.commits);
+  for (const r of base) if (r.language) byLanguage.set(r.language, (byLanguage.get(r.language) ?? 0) + 1 + r.commits);
   // Unvanda yalnızca katalogdaki programlama dilleri geçer; HTML veya şablon dilleri unvan olmaz.
   const top = [...byLanguage].filter(([l]) => l !== "HTML" && l !== "CSS" && findSkill(l)).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([l]) => l);
 
@@ -172,6 +180,7 @@ export function buildProfile(snapshot: Snapshot, cv: CvClaim[], now: number): Ca
       .sort((a, b) => b.commits - a.commits || b.pushedAt - a.pushedAt)
       .slice(0, 5)
       .map((r) => ({ name: r.name, language: r.language || "–", color: COLORS[r.language] ?? "#8a92a3", commits: r.commits, description: r.description })),
+    authors: Object.fromEntries(snapshot.repos.flatMap((r) => (r.authors ? [[r.name, r.authors]] : []))),
     experience: [],
     education: [],
     languages: [],

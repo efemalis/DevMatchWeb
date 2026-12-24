@@ -33,6 +33,7 @@ dotnet run
 | `npm test` | Otomatik testler |
 | `npm run lint` | Kod denetimi |
 | `npm run build` | Tür denetimi ve yayın paketi |
+| `npm run measure -- <klasör>` | Doğruluk ölçümünü, `scripts/accuracy/dataset.json` içindeki repoların klonlarıyla yineler |
 | `npm run export-skills` | Teknoloji kurallarını API'ye aktarır |
 | `npm run export-parity` | API'nin eşdeğerlik testleri için örnek sonuç üretir |
 
@@ -42,8 +43,18 @@ dotnet run
 - `.csproj`, `package.json`, `Dockerfile` gibi proje dosyalarına bakılır. README kanıt sayılmaz.
 - `flutter create` komutunun yazdığı Swift, Kotlin ve C++ dosyaları o dillerin kanıtı sayılmaz.
 - Her iddia dört durumdan birini alır: Doğrulandı, Kısmen doğrulandı, Public kanıt yok, Doğrulanamaz.
+- Commit'lerinin en az %90'ı başka hesaplara ait olan repo tam kanıt sayılmaz. Her kanıtta kişinin o repodaki commit payı yazar.
+- Geliştirici eksik bulduğu sonuca dosya göstererek itiraz edebilir. Dosya aynı kurallarla yeniden incelenir, sonuç kötüleşmez.
 - Kapalı kaynak veya sayısal iddialar puanı düşürmez.
 - Aynı dosyalar her zaman aynı sonucu verir. Teknoloji kuralları `src/lib/skills.ts` dosyasındadır; değişince `npm run export-skills` çalıştırılır, çünkü hesaplı taramayı API aynı kurallarla yapar.
+
+## Doğruluk
+
+`/dogruluk` sayfası, kurallar yazılırken hiç kullanılmamış 13 repodaki ölçümü gösterir: 77 doğrulamanın 76'sı doğru, var olan 92 teknolojinin 79'u bulundu. Repolardaki teknolojileri ölçümden önce bir yapay zekâ (Claude) işaretledi, bir insan ayrıca kontrol etmedi. Bu repolardaki bazı hatalar sonradan düzeltildiği için aynı repolarla yeniden ölçüm yayımlanmamalı (`--write`), yeni repolar seçilmelidir.
+
+## Kişisel veriler
+
+`/gizlilik` sayfası aydınlatma metnidir (`src/data/privacy.ts`). Kullanıcı, Ayarlar'daki Hesap sekmesinden verilerini indirebilir ve hesabını silebilir. Yayından önce metne veri sorumlusunun adı ve başvuru adresi yazılmalı, yurt dışına aktarımın dayanağı kesinleştirilmeli ve metin bir hukukçuya gösterilmelidir.
 
 ## Yapı
 
@@ -56,7 +67,7 @@ dotnet run
 
 ## Şu anki sınırlar
 
-- GitHub anahtarı yoksa saatte 60 istek verir; bu, saatte yaklaşık 3 yeni tarama demektir. Anahtarla sınır saatte 5000 istektir. Bir taramada en çok 8 repo okunur.
+- GitHub anahtarı yoksa saatte 60 istek verir; bu, saatte yaklaşık 2 yeni tarama demektir. Anahtarla sınır saatte 5000 istektir. Bir taramada en çok 8 repo okunur.
 - GitHub hesabının sahipliği, kullanıcının o hesapta açtığı herkese açık bir gist'teki kodla doğrulanır. Doğrulanmadan siteden başvuru yapılamaz ve rapor yayınlanamaz. Mobilden yapılan başvurularda bu şart yoktur; şirket adayın yanında "doğrulanmadı" bilgisini görür.
 - CV dosyası tarayıcıda okunur ve gönderilmez. Hesapla taramada yalnızca CV'den çıkarılan teknoloji iddiaları sunucuya gider. Resim olarak taranmış PDF'ler okunamaz.
 

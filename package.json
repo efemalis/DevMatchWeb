@@ -11,7 +11,8 @@
     "test:watch": "vitest",
     "preview": "vite preview",
     "export-skills": "node scripts/export-skills.mjs",
-    "export-parity": "node scripts/export-parity.mjs"
+    "export-parity": "node scripts/export-parity.mjs",
+    "measure": "node scripts/measure-accuracy.mjs"
   },
   "dependencies": {
     "@fontsource-variable/figtree": "^5.3.1",

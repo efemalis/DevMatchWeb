@@ -1,5 +1,5 @@
 import { ChevronRight } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { Candidate, Claim } from "../../types";
 import { allClaims, countStatuses } from "../../lib/match";
 import { useT } from "../../lib/prefs";
@@ -7,7 +7,7 @@ import CodeView from "./CodeView";
 import { EvidenceBar, EvidenceLegend, StatusMark } from "./Status";
 
 /** CV'deki iddia solda, onu gösteren dosya ve satırlar sağda. */
-export default function EvidenceExplorer({ candidate, claimId }: { candidate: Candidate; claimId?: string }) {
+export default function EvidenceExplorer({ candidate, claimId, action }: { candidate: Candidate; claimId?: string; action?: (claim: Claim) => ReactNode }) {
   const { t } = useT();
   const [picked, setPicked] = useState(claimId ?? allClaims(candidate)[0]?.id);
   const claims = allClaims(candidate);
@@ -48,7 +48,8 @@ export default function EvidenceExplorer({ candidate, claimId }: { candidate: Ca
                 </button>
                 {active && (
                   <div className="px-1 pb-4 pt-2 lg:hidden">
-                    <Proof claim={c} />
+                    <Proof claim={c} authors={candidate.authors} />
+                    {action && <div className="mt-4">{action(c)}</div>}
                   </div>
                 )}
               </li>
@@ -56,14 +57,15 @@ export default function EvidenceExplorer({ candidate, claimId }: { candidate: Ca
           })}
         </ul>
         <div className="hidden min-w-0 border-l border-tint/10 p-6 lg:block" aria-live="polite">
-          {current && <Proof key={current.id} claim={current} />}
+          {current && <Proof key={current.id} claim={current} authors={candidate.authors} />}
+          {current && action && <div key={`${current.id}-islem`} className="mt-4">{action(current)}</div>}
         </div>
       </div>
     </div>
   );
 }
 
-function Proof({ claim }: { claim: Claim }) {
+function Proof({ claim, authors }: { claim: Claim; authors: Candidate["authors"] }) {
   const { t } = useT();
   return (
     <div className="fade space-y-4">
@@ -79,7 +81,7 @@ function Proof({ claim }: { claim: Claim }) {
         </ul>
       )}
       {claim.snippets.map((s) => (
-        <CodeView key={s.repo + s.path} snippet={s} status={claim.status} />
+        <CodeView key={s.repo + s.path} snippet={s} status={claim.status} authors={authors?.[s.repo]} />
       ))}
       {claim.snippets.length === 0 && (
         <div className="grid min-h-44 place-items-center rounded-[20px] border border-dashed border-tint/20 text-sm text-muted">

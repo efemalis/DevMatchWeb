@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import { ExternalLink, FileCode2 } from "lucide-react";
-import type { CodeSnippet, EvidenceStatus } from "../../types";
+import { isBorrowed } from "../../lib/github";
+import type { Authors, CodeSnippet, EvidenceStatus } from "../../types";
 import { useT } from "../../lib/prefs";
 import { markVar } from "./Status";
 
@@ -23,7 +24,20 @@ function paint(line: string) {
   return out;
 }
 
-export default function CodeView({ snippet, status }: { snippet: CodeSnippet; status: EvidenceStatus }) {
+/** Dosyanın değil, bulunduğu reponun commit payıdır. */
+export function useAuthorship() {
+  const { t } = useT();
+  return (a: Authors) => {
+    const total = a.own + a.others + a.unknown;
+    const share = Math.round((a.own / total) * 100);
+    if (isBorrowed(a)) return t("aut.borrowed", { n: Math.floor((a.others / total) * 100) });
+    // Hesaba bağlanmamış commit'ler aleyhe yorumlanmaz ama gizlenmez.
+    return [share || !a.unknown ? t("aut.share", { n: share, total }) : "", a.unknown ? t("aut.unknown", { n: a.unknown }) : ""].filter(Boolean).join(" ");
+  };
+}
+
+export default function CodeView({ snippet, status, authors }: { snippet: CodeSnippet; status: EvidenceStatus; authors?: Authors }) {
+  const authorship = useAuthorship();
   const { t } = useT();
   return (
     <figure className="keep code overflow-hidden rounded-[20px]" style={{ "--mark": markVar(status) } as CSSProperties}>
@@ -39,6 +53,7 @@ export default function CodeView({ snippet, status }: { snippet: CodeSnippet; st
           </a>
         )}
       </figcaption>
+      {authors && <p className="-mt-1.5 px-4 pb-3 pl-[42px] font-sans text-[13px] leading-relaxed text-muted">{authorship(authors)}</p>}
       <hr className="hairline" />
       <div className="scroll-thin overflow-x-auto py-3" tabIndex={0} role="group" aria-label={`${snippet.repo}/${snippet.path}`}>
         <div className="w-max min-w-full">
