@@ -19,6 +19,8 @@ export default function ApplicationCard({
   index,
   onToggleCompare,
   onInvite,
+  selected,
+  onSelect,
 }: {
   app: Application;
   job: Job;
@@ -27,6 +29,9 @@ export default function ApplicationCard({
   index: number;
   onToggleCompare: () => void;
   onInvite: () => void;
+  /** Toplu seçim açıkken kart adayı açmaz, seçer. */
+  selected: boolean;
+  onSelect?: () => void;
 }) {
   const { t, lang } = useT();
   const statusOf = useStatusText();
@@ -38,9 +43,9 @@ export default function ApplicationCard({
   return (
     <article
       {...pointerLight}
-      onClick={() => navigate(to)}
+      onClick={onSelect ?? (() => navigate(to))}
       style={{ animationDelay: `${Math.min(index, 8) * 50}ms` }}
-      className="match-card glass rise flex min-h-[330px] cursor-pointer flex-col overflow-hidden rounded-[30px] p-6"
+      className={`match-card glass rise flex min-h-[330px] cursor-pointer flex-col overflow-hidden rounded-[30px] p-6 ${selected ? "outline-2 outline-fg" : ""}`}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
@@ -52,7 +57,11 @@ export default function ApplicationCard({
           </p>
           <OwnerBadge candidate={candidate} className="mt-2" />
         </div>
-        <LikeButton liked={saved} onToggle={() => actions.toggleSavedCandidate(candidate.id)} />
+        {onSelect ? (
+          <input type="checkbox" checked={selected} onChange={onSelect} onClick={(e) => e.stopPropagation()} aria-label={t("bulk.pick", { name: candidate.name })} className="mt-1 h-5 w-5 shrink-0 cursor-pointer accent-(--solid)" />
+        ) : (
+          <LikeButton liked={saved} onToggle={() => actions.toggleSavedCandidate(candidate.id)} />
+        )}
       </div>
 
       <div className="mt-auto pt-8">

@@ -155,7 +155,7 @@ export default function BoardPage() {
           </ul>
         </details>
       )}
-      {refused && <RejectDialog app={refused} onClose={() => setRejectId(null)} />}
+      {refused && <RejectDialog apps={[refused]} onClose={() => setRejectId(null)} />}
       {invited && <InviteDialog app={invited} onClose={() => setInviteId(null)} />}
     </>
   );

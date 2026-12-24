@@ -5,6 +5,7 @@ import { DisputeList } from "../components/evidence/Disputes";
 import EvidenceExplorer from "../components/evidence/EvidenceExplorer";
 import { OwnerBadge } from "../components/evidence/GitHubOwner";
 import SkillTimeline from "../components/evidence/SkillTimeline";
+import CandidateSummary from "../components/match/CandidateSummary";
 import MatchBreakdown from "../components/match/MatchBreakdown";
 import ScoreWell from "../components/match/ScoreWell";
 import TalentInvite from "../components/match/TalentInvite";
@@ -69,6 +70,7 @@ export default function TalentProfilePage() {
         </div>
       </div>
 
+      {job && <CandidateSummary candidate={candidate} job={job} />}
       <div ref={evidence} className="mt-5 scroll-mt-6"><EvidenceExplorer key={claimId} candidate={candidate} claimId={claimId} /><DisputeList candidate={candidate} /></div>
       {hasTimeline(candidate) && <section className="glass mt-5 rounded-[30px] p-6 sm:p-8"><SkillTimeline candidate={candidate} /></section>}
       {job && <div className="mt-5"><MatchBreakdown candidate={candidate} job={job} onClaim={openClaim} /></div>}

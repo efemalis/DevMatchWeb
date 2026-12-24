@@ -8,7 +8,7 @@ import GlassDialog from "../ui/GlassDialog";
 
 function linkOf(n: Notice, db: Db) {
   if (n.kind === "newJob" || n.kind === "match") return `/ilanlar/${n.jobId}`;
-  if (n.kind === "scanDone") return "/kanitlarim";
+  if (n.kind === "scanDone" || n.kind === "skills") return "/kanitlarim";
   if (n.to === "candidate") return n.jobId ? "/basvurular" : "/basvurular#davetler";
   if (!n.jobId) return "/takvim#davetler";
   // Başvurusunu geri çeken adayın sayfası kalmaz.
@@ -30,6 +30,7 @@ export default function NotificationsDialog({ role, onClose }: { role: Role; onC
       name: n.name ?? findCandidate(db, n.candidateId)?.name ?? "",
       job: job?.title ?? "",
       company: job?.company ?? "",
+      skills: n.text ?? "",
       stage: n.stage ? t(`stage.${n.stage}`) : "",
       slot: n.slot ? fmtSlot(n.slot, lang) : "",
     });

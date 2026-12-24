@@ -7,13 +7,14 @@ import FirstJob from "../components/match/FirstJob";
 import JobBar from "../components/match/JobBar";
 import WeightsPanel from "../components/match/WeightsPanel";
 import InviteDialog from "../components/process/InviteDialog";
+import RejectDialog from "../components/process/RejectDialog";
 import { MobileJobSelect, useJobFilter } from "../components/shell/Navigation";
 import { useShellOutlet } from "../components/shell/Shell";
 import PageHead, { Empty, SearchField, TagRow } from "../components/ui/PageHead";
 import { GOOD_MATCH, scoreOf, skillsWith } from "../lib/match";
 import { topTags } from "../lib/tags";
 import { useT } from "../lib/prefs";
-import { findCandidate, useDb } from "../lib/store";
+import { actions, findCandidate, useDb } from "../lib/store";
 import { useQueryFilters } from "../lib/useQueryFilters";
 
 export default function CandidatesPage() {
@@ -27,6 +28,10 @@ export default function CandidatesPage() {
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [compareOpen, setCompareOpen] = useState(false);
   const [inviteId, setInviteId] = useState<string | null>(null);
+  /** Toplu seçim kapalıyken null. */
+  const [picked, setPicked] = useState<string[] | null>(null);
+  const [rejecting, setRejecting] = useState(false);
+  const [moving, setMoving] = useState(false);
 
   const everyone = db.applications.flatMap((app) => {
     const appJob = companyJobs.find((j) => j.id === app.jobId);
@@ -57,6 +62,10 @@ export default function CandidatesPage() {
   });
   const invited = db.applications.find((a) => a.id === inviteId);
   const all = t("common.all");
+  // Süzgeç değişince ekranda görünmeyen aday işleme girmez.
+  const chosen = picked ? visible.filter((x) => picked.includes(x.app.id) && x.app.stage !== "rejected").map((x) => x.app) : [];
+  const fresh = chosen.filter((a) => a.stage === "applied");
+  const togglePick = (id: string) => setPicked((prev) => (prev?.includes(id) ? prev.filter((x) => x !== id) : [...(prev ?? []), id]));
 
   if (companyJobs.length === 0) {
     return (
@@ -94,8 +103,11 @@ export default function CandidatesPage() {
             <Scale className="h-3.5 w-3.5" />
             {t("cand.compare")} {pair.length}/2
           </button>
+          {!showRejected && visible.length > 1 && (
+            <button type="button" aria-pressed={picked !== null} onClick={() => setPicked(picked ? null : [])} className="btn btn-ghost h-9">{t("bulk.select")}</button>
+          )}
           {turnedDown.length > 0 && (
-            <button type="button" aria-pressed={showRejected} onClick={() => set("rejected", showRejected ? "" : "1")} className="btn btn-ghost h-9">
+            <button type="button" aria-pressed={showRejected} onClick={() => { setPicked(null); set("rejected", showRejected ? "" : "1"); }} className="btn btn-ghost h-9">
               {t("stage.rejected")} {turnedDown.length}
             </button>
           )}
@@ -125,12 +137,37 @@ export default function CandidatesPage() {
                   setCompareIds((prev) => (prev.includes(app.id) ? prev.filter((x) => x !== app.id) : [...prev, app.id].slice(-2)))
                 }
                 onInvite={() => setInviteId(app.id)}
+                selected={chosen.some((a) => a.id === app.id)}
+                onSelect={picked ? () => togglePick(app.id) : undefined}
               />
             ))}
           </div>
         )}
       </div>
 
+      {/* Alttaki çubuk son kartın üstünü örtmesin. */}
+      {picked && <div aria-hidden className="h-44 sm:h-28" />}
+      {picked && (
+        <div role="region" aria-label={t("bulk.select")} className="glass glass-deep rise fixed inset-x-3 bottom-24 z-40 mx-auto flex w-fit max-w-[calc(100vw-24px)] flex-wrap items-center justify-center gap-2 rounded-[26px] p-3 lg:bottom-6">
+          <span role="status" className="px-3 text-sm text-fg tabular-nums">{t("bulk.count", { n: chosen.length })}</span>
+          <button type="button" onClick={() => setPicked(chosen.length === visible.length ? [] : visible.map((x) => x.app.id))} className="btn btn-ghost">{t(chosen.length === visible.length ? "common.clear" : "bulk.all")}</button>
+          <button
+            type="button"
+            disabled={fresh.length === 0 || moving}
+            onClick={async () => {
+              setMoving(true);
+              if (await actions.moveMany(fresh.map((a) => a.id), "reviewing")) setPicked(null);
+              setMoving(false);
+            }}
+            className="btn btn-ghost"
+          >
+            {t("bulk.review", { n: fresh.length })}
+          </button>
+          <button type="button" disabled={chosen.length === 0} onClick={() => setRejecting(true)} className="btn btn-solid">{t("bulk.reject")}</button>
+          <button type="button" onClick={() => setPicked(null)} className="btn btn-ghost max-sm:hidden">{t("common.cancel")}</button>
+        </div>
+      )}
+      {rejecting && chosen.length > 0 && <RejectDialog apps={chosen} onClose={() => setRejecting(false)} onDone={() => setPicked(null)} />}
       {compareOpen && <CompareDialog pair={pair} onClose={() => setCompareOpen(false)} />}
       {invited && <InviteDialog app={invited} onClose={() => setInviteId(null)} />}
     </>

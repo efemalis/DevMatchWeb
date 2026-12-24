@@ -182,6 +182,20 @@ export interface CvText {
   history: string;
 }
 
+/** İlan listesinin adres çubuğundaki süzgeçleri. */
+export interface SavedSearch {
+  id: string;
+  query: string;
+}
+
+/** Metindeki {aday}, {ilan} ve {şirket} gönderirken dolar. */
+export interface MessageTemplate {
+  id: string;
+  kind: "invite" | "reject";
+  name: string;
+  text: string;
+}
+
 /** Başvurusu olmayan bir geliştiriciye, aday aramasından veya mobilden gönderilmiş mülakat daveti. */
 export interface DirectInvite {
   id: string;
@@ -206,7 +220,8 @@ export type NoticeKind =
   | "declined"
   | "cancelled"
   | "withdrawn"
-  | "scanDone";
+  | "scanDone"
+  | "skills";
 
 export interface Notice {
   id: string;
@@ -218,6 +233,8 @@ export interface Notice {
   jobId?: string;
   stage?: Stage;
   slot?: number;
+  /** Yeni kanıtlanan teknolojiler. */
+  text?: string;
   at: number;
   read: boolean;
 }

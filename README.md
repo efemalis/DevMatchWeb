@@ -24,6 +24,7 @@ dotnet run
 - Geliştirici hesabında, 19 şirketin herkese açık ilan servislerinden (Greenhouse, Lever, Ashby, Recruitee) Türkiye'deki yazılım ilanları da listelenir. Uyum puanı aynı kurallarla hesaplanır, başvuru şirketin kendi sayfasında yapılır. Şirket listesi `DevMatch.Api/Services/ExternalJobs.cs` dosyasındadır.
 - Bu ilanlardan uyumu %70 ve üzeri olanlar bildirim olarak düşer, "Başvurdum" denilenler Başvurular sayfasında izlenir. Piyasa sayfası en çok aranan teknolojileri, ilan sayfasındaki CV ise yalnızca kodda kanıtlananları gösterir.
 - Geliştirici Kanıtlarım sayfasından izin verirse, başvurmadığı şirketler de onu Yetenek ara sayfasında bulup görüşmeye çağırabilir. İzin kapalı başlar ve doğrulanmış GitHub hesabı ister.
+- GitHub'ı bağlı geliştirici taramayı tek düğmeyle onaylayıp başlatır. "Kanıtlarımı güncel tut" ayrı bir izindir ve kapalı başlar; açıkken API günde bir yeni kod var mı diye bakar (`Evidence:RefreshHours`).
 - API ilk açılışta eksik tabloları veritabanına kendisi ekler.
 - GitHub ile giriş ve hesap bağlama için [GitHub'da bir OAuth uygulaması](https://github.com/settings/applications/new) açılır (Homepage `http://localhost:5173`, callback `http://localhost:5173/github`). Kimliği git'e girmeyen `DevMatch.Api/appsettings.Local.json` dosyasına yazılır: `{"GitHub":{"ClientId":"...","ClientSecret":"..."}}`. Hiçbir izin istenmez. Aynı kimlik tarama sınırını da saatte 60 istekten 5000'e çıkarır. Site başka bir adresteyse `GitHub:CallbackUrl` de verilir.
 

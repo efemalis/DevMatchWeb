@@ -5,7 +5,9 @@ import { workdayAt } from "../../data/seed";
 import { fmtDay, fmtSlot, fmtTime, startOfDay } from "../../lib/dates";
 import { useT } from "../../lib/prefs";
 import { actions, busySlots, findCandidate, useDb } from "../../lib/store";
+import { COMPANY } from "../../data/seed";
 import GlassDialog from "../ui/GlassDialog";
+import TemplatePicker from "./TemplatePicker";
 
 const HOURS: [number, number][] = [[10, 0], [11, 30], [14, 0], [15, 30]];
 const MAX_SLOTS = 4;
@@ -28,6 +30,7 @@ export default function InviteDialog({ app, onClose }: { app: Application; onClo
       name={findCandidate(db, app.candidateId)?.name ?? ""}
       appId={app.id}
       note={app.interview?.note ?? ""}
+      job={db.jobs.find((j) => j.id === app.jobId)?.title}
       again={app.interview?.status === "declined"}
       onSend={(slots, note) => actions.invite(app.id, slots, note)}
       onClose={onClose}
@@ -36,9 +39,10 @@ export default function InviteDialog({ app, onClose }: { app: Application; onClo
 }
 
 /** `note` verilmezse not alanı gösterilmez: başvurusuz davette notu saklayacak bir başvuru yoktur. */
-export function SlotDialog({ name, appId, note: initialNote, again = false, onSend, onClose }: {
+export function SlotDialog({ name, appId, job = "", note: initialNote, again = false, onSend, onClose }: {
   name: string;
   appId?: string;
+  job?: string;
   note?: string;
   again?: boolean;
   onSend: (slots: number[], note: string) => void;
@@ -145,10 +149,13 @@ export function SlotDialog({ name, appId, note: initialNote, again = false, onSe
           )}
         </div>
         {initialNote !== undefined && (
-          <label className="mt-6 block">
+          <div className="mt-6">
+          <TemplatePicker kind="invite" text={note} max={300} blanks={{ name, job, company: db.account?.name ?? COMPANY }} onText={setNote} />
+          <label className="block">
             <span className="mb-2 block text-[13px] text-muted">{t("inv.note")}</span>
-            <textarea rows={2} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t("inv.notePh")} className="field block" />
+            <textarea rows={3} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} placeholder={t("inv.notePh")} className="field block" />
           </label>
+          </div>
         )}
         <div className="mt-6 flex items-center justify-between gap-4">
           <span className="text-[13px] text-muted" aria-live="polite">{t("inv.selected", { n: slots.length })}</span>

@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import BadgePanel from "../components/evidence/BadgePanel";
 import { DisputeAction, DisputeList } from "../components/evidence/Disputes";
 import EvidenceExplorer from "../components/evidence/EvidenceExplorer";
+import { FirstMatches, QuickStart } from "../components/evidence/QuickStart";
 import { ConnectGitHub, OwnerBadge } from "../components/evidence/GitHubOwner";
 import ScanForm from "../components/evidence/ScanForm";
 import ScanProgress from "../components/evidence/ScanProgress";
@@ -41,14 +42,25 @@ export default function MyEvidencePage() {
   const { t, lang } = useT();
   const db = useDb();
   const { scan, publicProfile } = db;
-  const [params] = useSearchParams();
-  const [again, setAgain] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const [again, setAgain] = useState(params.has("tara"));
+  const linked = db.account?.githubLinked;
+
+  if (!scan && !again && linked) {
+    return (
+      <>
+        <PageHead title={t("me.title")} />
+        <div className="mt-8"><QuickStart user={linked} onStart={() => setParams({ ilk: "1" }, { replace: true })} onForm={() => setAgain(true)} /></div>
+      </>
+    );
+  }
 
   if (!scan || again) {
     return (
       <>
         <PageHead title={t("me.title")} />
-        <div className="mt-8"><ScanForm initial={db.account?.githubLinked || (scan?.live ? scan.github : "")} onCancel={scan ? () => setAgain(false) : undefined} /></div>
+        {!scan && db.account && !linked && <ConnectGitHub onScan={() => setAgain(true)} />}
+        <div className="mt-8"><ScanForm initial={db.account?.githubLinked || (scan?.live ? scan.github : "")} onCancel={scan || linked ? () => setAgain(false) : undefined} /></div>
       </>
     );
   }
@@ -80,6 +92,7 @@ export default function MyEvidencePage() {
       )}
       <OwnerBadge candidate={me} className="mt-3" />
       {locked && db.account && <ConnectGitHub user={me.github} linked={db.account.githubLinked} onScan={() => setAgain(true)} />}
+      {params.has("ilk") && live && <FirstMatches />}
       <div className="mt-8"><EvidenceExplorer key={live?.at ?? 0} candidate={me} claimId={params.get("iddia") ?? undefined} action={db.account && live ? (c) => <DisputeAction key={c.id} claim={c} /> : undefined} /></div>
       {db.account && live && <DisputeList candidate={me} own />}
       <section className="glass mt-5 rounded-[30px] p-6 sm:p-8"><SkillTimeline candidate={me} /></section>
@@ -101,6 +114,18 @@ export default function MyEvidencePage() {
           </div>
         )}
         </div>
+        {db.account && live && (
+          <>
+            <hr className="hairline my-6" />
+            <label className="flex max-w-xl cursor-pointer items-start gap-4">
+              <input type="checkbox" role="switch" checked={Boolean(db.autoUpdate)} onChange={(e) => actions.setAutoUpdate(e.target.checked)} className="switch mt-0.5" />
+              <span>
+                <span className="block text-[15px] font-semibold text-fg">{t("auto.title")}</span>
+                <span className="mt-1 block text-[13px] leading-relaxed text-muted">{t("auto.hint")}</span>
+              </span>
+            </label>
+          </>
+        )}
         {db.account && (
           <>
             <hr className="hairline my-6" />

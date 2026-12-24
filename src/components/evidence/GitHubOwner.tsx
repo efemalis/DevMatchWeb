@@ -21,7 +21,7 @@ export function OwnerBadge({ candidate, className = "" }: { candidate: Candidate
 }
 
 /** Sahiplik GitHub ile giriş yapılarak kanıtlanır. Bağlı hesaptan başka bir hesap taranmışsa doğrusunu taramayı önerir. */
-export function ConnectGitHub({ user, linked, onScan }: { user: string; linked?: string | null; onScan: () => void }) {
+export function ConnectGitHub({ user, linked, onScan }: { user?: string; linked?: string | null; onScan: () => void }) {
   const { t, lang } = useT();
   const { hash } = useLocation();
   const ref = useRef<HTMLElement>(null);
@@ -44,8 +44,8 @@ export function ConnectGitHub({ user, linked, onScan }: { user: string; linked?:
   return (
     <section ref={ref} id="dogrula" className="glass mt-8 flex scroll-mt-6 flex-wrap items-center justify-between gap-x-10 gap-y-5 rounded-[30px] p-6 sm:p-8">
       <div className="max-w-2xl">
-        <h2 className="text-lg font-semibold text-fg">{linked ? t("own.otherTitle", { user: linked }) : t("own.title", { user })}</h2>
-        <p className="mt-1 text-[13px] leading-relaxed text-muted">{linked ? t("own.otherWhy", { user, linked }) : t("own.why")}</p>
+        <h2 className="text-lg font-semibold text-fg">{linked ? t("own.otherTitle", { user: linked }) : user ? t("own.title", { user }) : t("own.startTitle")}</h2>
+        <p className="mt-1 text-[13px] leading-relaxed text-muted">{linked ? t("own.otherWhy", { user: user ?? "", linked }) : t("own.why")}</p>
         {state.error && <p role="alert" className="mt-3 text-[13px] text-(--danger)">{state.error}</p>}
       </div>
       <div className="flex flex-wrap gap-2">

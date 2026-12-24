@@ -1,6 +1,8 @@
 import { useRef } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import ApplyButton from "../components/match/ApplyButton";
+import NextStepCard from "../components/match/NextStepCard";
+import SavedSearches from "../components/match/SavedSearches";
 import { LikeButton } from "../components/TransitionsUI";
 import Meter from "../components/ui/Meter";
 import PageHead, { Empty, SearchField, TagRow } from "../components/ui/PageHead";
@@ -19,7 +21,7 @@ export default function JobsPage() {
   const { t } = useT();
   const db = useDb();
   const [, setParams] = useSearchParams();
-  const { q, tag, high, saved, set } = useQueryFilters();
+  const { q, tag, high, saved, remote, set } = useQueryFilters();
   const { jobs, loading } = useAllJobs();
   const scanned = Boolean(db.scan?.done);
   const me = findCandidate(db, ME)!;
@@ -33,6 +35,7 @@ export default function JobsPage() {
       ({ job, score }) =>
         (!high || (score ?? 0) >= GOOD_MATCH) &&
         (!saved || db.savedJobs.includes(job.id)) &&
+        (!remote || job.workMode === "Uzaktan") &&
         (!tag || job.stack.some((s) => s.toLowerCase() === tag.toLowerCase())) &&
         (!needle || [job.title, job.company, ...job.stack].some((s) => s.toLocaleLowerCase("tr").includes(needle)))
     )
@@ -44,23 +47,21 @@ export default function JobsPage() {
         <SearchField value={q} onChange={(v) => set("q", v)} label={t("job.search")} />
       </PageHead>
 
-      {!db.scan && (
-        <div className="glass mt-7 flex flex-wrap items-center justify-between gap-4 rounded-[26px] py-4 pl-6 pr-4">
-          <p className="text-sm text-soft">{t("job.scanFirst")}</p>
-          <Link to="/kanitlarim" className="btn btn-solid">{t("job.scanCta")}</Link>
-        </div>
-      )}
+      <NextStepCard jobs={jobs} />
 
       <div className="mt-7 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 lg:mt-9">
         <TagRow tags={[all, ...topTags(open, tag)]} active={tag || all} onPick={(v) => set("tag", v === all ? "" : v)} label={t("ov.skill")} />
         <div className="flex flex-wrap gap-2">
           <Link to="/piyasa" className="btn btn-ghost h-9 lg:hidden">{t("nav.market")}</Link>
+          <button type="button" aria-pressed={remote} onClick={() => set("remote", remote ? "" : "1")} className="btn btn-ghost h-9">{t("job.remote")}</button>
           <button type="button" aria-pressed={saved} onClick={() => set("saved", saved ? "" : "1")} className="btn btn-ghost h-9">{t("job.saved")}</button>
           {scanned && (
             <button type="button" aria-pressed={high} onClick={() => set("high", high ? "" : "1")} className="btn btn-ghost h-9">{t("cand.high")}</button>
           )}
         </div>
       </div>
+
+      <SavedSearches />
 
       <div className="mt-6">
         {loading && <p role="status" className="mb-5 text-sm text-muted">{t("job.loading")}</p>}

@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { CANDIDATES, ME, MY_PROFILE } from "../data/candidates";
 import { COMPANY, seedApplications, seedJobs } from "../data/seed";
-import type { Application, Assessment, Candidate, CvClaim, CvText, DirectInvite, Interview, Job, Message, Note, Notice, OutsideApplication, OutsideStage, Role, Scan, ScanStage, Stage, Weights } from "../types";
+import type { Application, Assessment, Candidate, CvClaim, CvText, DirectInvite, Interview, Job, Message, MessageTemplate, Note, Notice, OutsideApplication, OutsideStage, Role, SavedSearch, Scan, ScanStage, Stage, Weights } from "../types";
 import { ApiError, request, type AccountInfo } from "./api";
 import { downloadFile } from "./download";
 import { SCAN_MS } from "./scan";
@@ -32,6 +32,10 @@ export interface Db {
   publicProfile: boolean;
   /** Yalnızca hesapta: şirketler aday aramasında görebilir. */
   discoverable?: boolean;
+  /** Yalnızca hesapta: yeni kod gelince sunucu kendiliğinden yeniden tarar. */
+  autoUpdate?: boolean;
+  searches?: SavedSearch[];
+  templates?: MessageTemplate[];
   cv?: CvText;
   /** Gerçek taramanın sonucu; yoksa demo geliştirici örnek profili kullanır. */
   profile: Candidate | null;
@@ -491,6 +495,16 @@ export const actions = {
     void save("PUT", `applications/${appId}/stage`, { stage });
   },
 
+  /** Hepsi değişir ya da hiçbiri; kaydedilemezse false döner. */
+  async moveMany(ids: string[], stage: "reviewing" | "rejected", messages: Record<string, string> = {}): Promise<boolean> {
+    if (remote()) return (await save("POST", "applications/bulk", { ids, stage, messages })).ok;
+    for (const id of ids) {
+      actions.moveStage(id, stage);
+      actions.sendMessage(id, "company", messages[id] ?? "");
+    }
+    return true;
+  },
+
   invite(appId: string, slots: number[], note: string) {
     update((d) => {
       const app = d.applications.find((a) => a.id === appId);
@@ -539,7 +553,7 @@ export const actions = {
    * `cv` verilmezse örnek tarama başlar; GitHub'a bağlanılmaz. Hesapta taramayı
    * sunucu yapar: tarayıcıdan yalnızca CV'den çıkarılan iddialar gider.
    */
-  startScan(github: string, cvName: string, cv?: CvClaim[]) {
+  startScan(github: string, cvName: string, cv?: CvClaim[], autoUpdate = false) {
     update((d) => ({
       ...d,
       scan: {
@@ -551,7 +565,7 @@ export const actions = {
         previous: d.scan?.done ? { ...d.scan, previous: undefined } : d.scan?.previous,
       },
     }));
-    if (cv) void save("POST", "scan", { github, cvName, claims: cv, consent: true });
+    if (cv) void save("POST", "scan", { github, cvName, claims: cv, consent: true, autoUpdate });
   },
   /** Tarama bu arada iptal edildiyse veya yenisi başladıysa yok sayılır. */
   scanStep: (startedAt: number, stage: ScanStage, percent: number, lines: string[]) =>
@@ -596,6 +610,18 @@ export const actions = {
     void save("PUT", "public", { on });
   },
 
+  setAutoUpdate(on: boolean) {
+    update((d) => ({ ...d, autoUpdate: on }));
+    void save("PUT", "auto-update", { on });
+  },
+  setSearches(searches: SavedSearch[]) {
+    update((d) => ({ ...d, searches }));
+    void save("PUT", "searches", { items: searches });
+  },
+  setTemplates(templates: MessageTemplate[]) {
+    update((d) => ({ ...d, templates }));
+    void save("PUT", "templates", { items: templates });
+  },
   setDiscoverable(on: boolean) {
     update((d) => ({ ...d, discoverable: on }));
     void save("PUT", "discoverable", { on });

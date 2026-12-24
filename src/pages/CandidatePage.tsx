@@ -5,6 +5,7 @@ import { DisputeList } from "../components/evidence/Disputes";
 import EvidenceExplorer from "../components/evidence/EvidenceExplorer";
 import SkillTimeline from "../components/evidence/SkillTimeline";
 import AssessmentPanel from "../components/match/AssessmentPanel";
+import CandidateSummary from "../components/match/CandidateSummary";
 import CvView from "../components/match/CvView";
 import MatchBreakdown from "../components/match/MatchBreakdown";
 import NotesPanel from "../components/match/NotesPanel";
@@ -135,6 +136,8 @@ export default function CandidatePage() {
         </div>
       </div>
 
+      {scanned && <CandidateSummary candidate={candidate} job={job} onAsk={() => { setTab("questions"); document.getElementById("sekmeler")?.scrollIntoView({ block: "start" }); }} />}
+
       <div id="sekmeler" className="mb-5 mt-8 max-w-3xl scroll-mt-6">
         <SlidingTabs<Tab>
           activeTab={tab}
@@ -170,7 +173,7 @@ export default function CandidatePage() {
         {tab === "notes" && <NotesPanel candidateId={candidate.id} />}
         {scanned && tab === "cv" && <CvView candidate={candidate} />}
       </div>
-      {rejecting && <RejectDialog app={app} onClose={() => setRejecting(false)} />}
+      {rejecting && <RejectDialog apps={[app]} onClose={() => setRejecting(false)} />}
       {inviting && <InviteDialog app={app} onClose={() => setInviting(false)} />}
     </>
   );

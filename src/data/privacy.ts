@@ -16,6 +16,7 @@ export const PRIVACY: { title: Text; items: Text[] }[] = [
     items: [
       ["Hesap: ad, e-posta, geri çevrilemeyecek biçimde saklanan şifre özeti, rol, unvan, konum ve GitHub kullanıcı adı.", "Account: name, email, an irreversible hash of your password, role, job title, location and GitHub username."],
       ["GitHub'ı bağlarsan: GitHub hesap numaran, kullanıcı adın ve hesabını GitHub ile açtıysan görünen adın. GitHub'ın verdiği geçici anahtar saklanmaz; gizli repolarına erişim istenmez.", "If you connect GitHub: your GitHub account number, username and, if you sign up with GitHub, your display name. The temporary key GitHub gives us isn't stored, and we don't ask for access to private repos."],
+      ["Kolaylıklar: kaydettiğin aramalar ve mesaj şablonların.", "Conveniences: your saved searches and message templates."],
       ["Kanıtlar: CV'nden çıkarılan iddialar, herkese açık repolarından dosya adları ve kısa kod parçaları, repodaki commit payın, itirazların.", "Evidence: claims taken from your CV, file names and short code excerpts from your public repos, your share of commits, and your disputes."],
       ["Süreç: ilanlar, başvurular, görüşme saatleri, mesajlar, bildirimler ve kaydettiklerin.", "Process: jobs, applications, interview times, messages, notifications and saved items."],
       ["Şirketin iç kayıtları: aday hakkındaki notlar ve mülakat puanları.", "Company records: notes about candidates and interview ratings."],
@@ -26,7 +27,7 @@ export const PRIVACY: { title: Text; items: Text[] }[] = [
     title: ["Neden ve hangi hukuki sebeple", "Why, and on what legal basis"],
     items: [
       ["Hesabını açmak, başvurunu iletmek ve görüşmeyi ayarlamak için: aramızdaki sözleşmenin kurulması ve yürütülmesi (madde 5/2-c).", "To open your account, pass on your application and arrange interviews: entering into and performing our agreement (article 5/2-c)."],
-      ["GitHub taraması, raporun herkese açılması ve şirketlerin seni aramada bulması için: açık rızan (madde 5/1). Raporu ve aramayı istediğin an kapatabilirsin.", "To scan GitHub, publish your report and let companies find you in search: your explicit consent (article 5/1). You can turn off the report and search at any time."],
+      ["GitHub taraması, raporun herkese açılması ve şirketlerin seni aramada bulması için: açık rızan (madde 5/1). Kanıtların kendiliğinden güncellenmesi ayrı bir izindir ve kapalı başlar. Hepsini istediğin an kapatabilirsin.", "To scan GitHub, publish your report and let companies find you in search: your explicit consent (article 5/1). Keeping your evidence up to date automatically is a separate permission that starts off. You can turn off any of these at any time."],
       ["Veriler, formlara yazdıklarından, yüklediğin CV'den ve GitHub'ın herkese açık adreslerinden elektronik ortamda toplanır. Reklam veya izleme aracı kullanmıyoruz.", "Data is collected electronically from what you type into forms, the CV you upload and GitHub's public endpoints. We use no advertising or tracking tools."],
     ],
   },
