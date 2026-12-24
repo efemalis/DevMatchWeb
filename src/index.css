@@ -1,0 +1,333 @@
+@import "tailwindcss";
+@import "@fontsource-variable/figtree";
+
+@theme {
+  --font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-ink: var(--ink);
+  --color-fg: var(--fg);
+  --color-soft: var(--soft);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-tint: rgb(var(--tint));
+}
+
+/* Renkler yalnızca burada tanımlanır; iki tema aynı adları doldurur. */
+:root {
+  color-scheme: dark;
+  --ink: #060709;
+  --fg: #f7f9fd;
+  --soft: #ccd1db;
+  --muted: #a2a8b4;
+  --faint: #878d9a;
+  --tint: 226 235 252;
+  --solid: #f6f8fc;
+  --on-solid: #0a0c10;
+  --glow: rgba(226, 236, 255, 0.2);
+  --glass-body: rgba(12, 14, 18, 0.2);
+  --glass-deep: rgba(11, 13, 17, 0.62);
+  --glass-flat: #14171c;
+  --glass-light: 1.35;
+  --glass-shade: 0 30px 70px -30px rgba(0, 0, 0, 0.85);
+  --edge-strong: rgba(236, 242, 255, 0.55);
+  --edge-soft: rgba(236, 242, 255, 0.07);
+  --edge-pointer: rgba(240, 245, 255, 0.75);
+  --well: rgba(5, 6, 9, 0.72);
+  --code: rgba(4, 5, 8, 0.55);
+  --scrim: rgba(0, 0, 0, 0.65);
+  --veil: linear-gradient(100deg, rgba(6, 7, 9, 0.92) 18%, rgba(6, 7, 9, 0.62) 48%, rgba(6, 7, 9, 0.3));
+  --metal: linear-gradient(105deg, #f4f6fb 8%, #aab2c0 48%, #3c424d 96%);
+  --beam: 222 231 250;
+  --art: url("./assets/folds.webp");
+  --tone-strong: #a9e8c8;
+  --tone-mid: #efd6a0;
+  --tone-low: #e8aeb0;
+  --danger: #f0a3a6;
+  --st-verified: #2fae7a;
+  --st-partial: #c98f2b;
+  --st-missing: #6d7380;
+  --st-unverifiable: #6a93f5;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --ink: #e9ecf2;
+  --fg: #10131a;
+  --soft: #343b49;
+  --muted: #525b6c;
+  --faint: #636c7e;
+  --tint: 26 38 68;
+  --solid: #12151d;
+  --on-solid: #ffffff;
+  --glow: rgba(20, 30, 60, 0.16);
+  --glass-body: rgba(255, 255, 255, 0.5);
+  --glass-deep: rgba(250, 251, 254, 0.86);
+  --glass-flat: #f7f8fb;
+  --glass-light: 1.04;
+  --glass-shade: 0 30px 60px -34px rgba(30, 42, 74, 0.45);
+  --edge-strong: #ffffff;
+  --edge-soft: rgba(26, 38, 68, 0.1);
+  --edge-pointer: #ffffff;
+  --well: rgba(255, 255, 255, 0.62);
+  --code: rgba(255, 255, 255, 0.6);
+  --scrim: rgba(40, 48, 66, 0.42);
+  --veil: linear-gradient(100deg, rgba(233, 236, 242, 0.9) 18%, rgba(233, 236, 242, 0.55) 48%, rgba(233, 236, 242, 0.2));
+  --metal: linear-gradient(105deg, #1a1f2a 8%, #6f7a8f 52%, #c3cad8 96%);
+  --beam: 255 255 255;
+  --art: url("./assets/folds-light.webp");
+  --tone-strong: #157a50;
+  --tone-mid: #96650f;
+  --tone-low: #b0434a;
+  --danger: #a8323a;
+  --st-verified: #1b8a5b;
+  --st-partial: #b07510;
+  --st-missing: #7b8494;
+  --st-unverifiable: #3f6fdc;
+}
+
+body {
+  background: var(--color-ink);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid rgb(var(--tint) / 0.7);
+  outline-offset: 2px;
+}
+/* Sayfa değişince odak buraya taşınır; tıklanabilir olmadığı için çerçeve çizilmez. */
+main:focus-visible {
+  outline: none;
+}
+
+@layer components {
+/* ---------------------------------------------------------------------------
+   Cam yüzey: arkadaki formu bulanıklaştırır, kenarı ışığa göre parlar.
+   --mx / --my imlecin yüzey içindeki yeridir (bkz. lib/pointerLight).
+--------------------------------------------------------------------------- */
+.glass {
+  position: relative;
+  isolation: isolate;
+  background:
+    linear-gradient(155deg, rgb(var(--tint) / 0.11), rgb(var(--tint) / 0.03) 42%, rgb(var(--tint) / 0.055)),
+    var(--glass-body);
+  backdrop-filter: blur(18px) brightness(var(--glass-light));
+  -webkit-backdrop-filter: blur(18px) brightness(var(--glass-light));
+  box-shadow:
+    inset 0 0 44px rgb(var(--tint) / 0.05),
+    var(--glass-shade);
+}
+.glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  padding: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(260px circle at var(--mx, 50%) var(--my, -200px), var(--edge-pointer), transparent 70%),
+    linear-gradient(150deg, var(--edge-strong), var(--edge-soft) 32%, var(--edge-soft) 68%, color-mix(in srgb, var(--edge-strong) 55%, transparent));
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.glass-deep {
+  background:
+    linear-gradient(160deg, rgb(var(--tint) / 0.1), rgb(var(--tint) / 0.02) 45%, rgb(var(--tint) / 0.05)),
+    var(--glass-deep);
+  backdrop-filter: blur(36px) brightness(var(--glass-light));
+  -webkit-backdrop-filter: blur(36px) brightness(var(--glass-light));
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass { background: var(--glass-flat); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass { background: var(--glass-flat); backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
+
+/* Uçlara doğru sönen ince ayraç */
+.hairline {
+  height: 1px;
+  border: 0;
+  background: linear-gradient(90deg, transparent, rgb(var(--tint) / 0.24) 18%, rgb(var(--tint) / 0.1) 70%, transparent);
+}
+
+/* Düğmeler ve alanlar */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
+}
+.btn-solid { background: var(--solid); color: var(--on-solid); font-weight: 600; box-shadow: 0 0 34px var(--glow); }
+.btn-solid:hover { box-shadow: 0 0 48px 4px var(--glow); }
+.btn:disabled { cursor: not-allowed; opacity: 0.45; }
+.btn-ghost { background: rgb(var(--tint) / 0.07); color: var(--soft); box-shadow: inset 0 0 0 1px rgb(var(--tint) / 0.08); }
+.btn-ghost:hover { background: rgb(var(--tint) / 0.14); color: var(--fg); }
+.btn-ghost[aria-pressed="true"] { background: rgb(var(--tint) / 0.2); color: var(--fg); }
+.btn-icon { width: 36px; height: 36px; padding: 0; flex: none; }
+
+.field {
+  width: 100%;
+  border-radius: 14px;
+  padding: 12px 16px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--fg);
+  background: rgb(var(--tint) / 0.06);
+  box-shadow: inset 0 0 0 1px rgb(var(--tint) / 0.07);
+}
+.field:focus { outline: none; box-shadow: inset 0 0 0 1px rgb(var(--tint) / 0.4); }
+
+/* Skor çizgisi: ucunda ışıyan nokta */
+.meter { position: relative; height: 2px; border-radius: 2px; background: rgb(var(--tint) / 0.13); }
+.meter > i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--tone));
+  transition: width 500ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.meter > i::after {
+  content: "";
+  position: absolute;
+  right: -4px;
+  top: -3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--tone);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--tone) 20%, transparent), 0 0 18px var(--tone);
+}
+
+/* Aday detayındaki büyük skor yüzeyi: tabandan ışık alır */
+.score-well {
+  position: relative;
+  overflow: hidden;
+  border-radius: 28px;
+  background: var(--well);
+  box-shadow:
+    inset 0 -46px 60px -34px color-mix(in srgb, var(--tone) 62%, transparent),
+    inset 0 -3px 16px -4px color-mix(in srgb, var(--tone) 80%, white),
+    inset 0 0 34px color-mix(in srgb, var(--tone) 12%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--tone) 20%, transparent);
+}
+.score-well::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(rgb(var(--tint) / 0.08) 1px, transparent 1px) 0 0 / 34px 34px,
+    linear-gradient(90deg, rgb(var(--tint) / 0.08) 1px, transparent 1px) 0 0 / 34px 34px;
+  mask: radial-gradient(75% 60% at 50% 88%, #000, transparent);
+}
+
+/* Zaman çizelgesi çubuğu */
+.timeline-bar { opacity: 0.82; background: var(--fg); print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+
+/* Metalik büyük yazı */
+.metal {
+  color: transparent;
+  background: var(--metal);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+/* Giriş ekranındaki ışık huzmeleri */
+.beam {
+  position: absolute;
+  top: -34vh;
+  width: 130px;
+  height: 125vh;
+  transform-origin: top;
+  rotate: 38deg;
+  filter: blur(34px);
+  background: linear-gradient(180deg, rgb(var(--beam) / 0.62), rgb(var(--beam) / 0.22) 55%, transparent);
+}
+
+input[type="range"].slider { appearance: none; width: 100%; height: 20px; background: transparent; cursor: pointer; }
+input[type="range"].slider::-webkit-slider-runnable-track {
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--solid) var(--fill), rgb(var(--tint) / 0.16) var(--fill));
+}
+input[type="range"].slider::-moz-range-track { height: 2px; background: rgb(var(--tint) / 0.16); }
+input[type="range"].slider::-moz-range-progress { height: 2px; background: var(--solid); }
+input[type="range"].slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: var(--solid);
+  box-shadow: 0 0 0 5px rgb(var(--tint) / 0.13), 0 0 18px rgb(var(--tint) / 0.6);
+}
+input[type="range"].slider::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: var(--solid); box-shadow: 0 0 0 5px rgb(var(--tint) / 0.13); }
+
+/* Sayfa arkası: ışık alan form ve üstündeki sakinleştirici perde */
+.backdrop { position: fixed; inset: 0; background: var(--veil), var(--art) 72% 50% / cover, var(--ink); }
+
+/* Kanıt durumu şeridi: parçalar arasında yüzey rengi boşluk kalır */
+.evidence-bar { display: flex; gap: 3px; height: 6px; }
+.evidence-bar > i { min-width: 6px; border-radius: 3px; }
+
+.code { background: var(--code); box-shadow: inset 0 0 0 1px rgb(var(--tint) / 0.08); font: 12.5px/1.75 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+.code-line { display: grid; grid-template-columns: 46px 1fr; white-space: pre; border-left: 2px solid transparent; }
+.code-line > span:first-child { padding-right: 14px; text-align: right; color: var(--faint); user-select: none; }
+.code-line[data-hit="true"] {
+  border-color: var(--mark);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--mark) 24%, transparent), color-mix(in srgb, var(--mark) 7%, transparent));
+}
+
+.switch { appearance: none; position: relative; width: 42px; height: 24px; flex: none; border-radius: 99px; cursor: pointer; background: rgb(var(--tint) / 0.2); transition: background-color 180ms ease; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--fg); transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1); }
+.switch:checked { background: var(--solid); }
+.switch:checked::after { transform: translateX(18px); background: var(--on-solid); }
+
+.select { height: 32px; max-width: 100%; border-radius: 999px; padding: 0 10px; font-size: 13px; color: var(--soft); background: rgb(var(--tint) / 0.08); cursor: pointer; }
+.select > option { color: var(--fg); background: var(--glass-flat); }
+
+.scroll-thin { scrollbar-width: thin; scrollbar-color: rgb(var(--tint) / 0.2) transparent; }
+}
+
+@keyframes rise { from { opacity: 0; transform: translateY(14px) scale(0.985); } }
+@keyframes fade { from { opacity: 0; } }
+.rise { animation: rise 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.fade { animation: fade 200ms ease-out backwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
+}
+
+/* PDF çıktısı: seçili temadan bağımsız olarak açık zeminde, camsız basılır. */
+@media print {
+  :root, :root[data-theme="light"] {
+    color-scheme: light;
+    --ink: #ffffff;
+    --fg: #10131a;
+    --soft: #343b49;
+    --muted: #525b6c;
+    --faint: #636c7e;
+    --tint: 26 38 68;
+    --code: rgba(255, 255, 255, 0.6);
+    --st-verified: #1b8a5b;
+    --st-partial: #b07510;
+    --st-missing: #7b8494;
+    --st-unverifiable: #3f6fdc;
+  }
+  @page { margin: 16mm; }
+  .backdrop, .no-print { display: none !important; }
+  .glass { background: none; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; padding: 0 !important; border-radius: 0; }
+  .glass::before { display: none; }
+  .rise, .fade { animation: none; }
+  .keep { break-inside: avoid; }
+  .code-line { grid-template-columns: 46px minmax(0, 1fr); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .code .w-max { width: 100%; }
+  .evidence-bar > i, .code-line, .mark { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}

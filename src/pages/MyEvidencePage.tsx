@@ -1,0 +1,95 @@
+import { useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import BadgePanel from "../components/evidence/BadgePanel";
+import EvidenceExplorer from "../components/evidence/EvidenceExplorer";
+import ScanForm from "../components/evidence/ScanForm";
+import ScanProgress from "../components/evidence/ScanProgress";
+import SkillTimeline from "../components/evidence/SkillTimeline";
+import CopyLink from "../components/ui/CopyLink";
+import PageHead from "../components/ui/PageHead";
+import { ME } from "../data/candidates";
+import { fmtSlot, fmtTime } from "../lib/dates";
+import { useT } from "../lib/prefs";
+import { actions, findCandidate, useDb } from "../lib/store";
+import type { Scan } from "../types";
+
+function ScanFailed({ scan, onChange }: { scan: Scan; onChange: () => void }) {
+  const { t, lang } = useT();
+  const { code, resetAt } = scan.error!;
+  return (
+    <section role="alert" className="glass rise rounded-[32px] p-6 sm:p-9">
+      <h2 className="text-2xl font-semibold tracking-tight text-fg">{t("scan.errTitle")}</h2>
+      <p className="mt-2 max-w-xl text-sm leading-relaxed text-soft">
+        {code === "limit"
+          ? t(resetAt ? "scan.err.limit" : "scan.err.limitLater", { when: resetAt ? fmtTime(resetAt, lang) : "" })
+          : t(`scan.err.${code}`, { user: scan.github })}
+      </p>
+      <div className="mt-7 flex flex-wrap gap-2">
+        {(code === "network" || code === "limit") && <button type="button" onClick={actions.retryScan} className="btn btn-solid">{t("scan.retry")}</button>}
+        <button type="button" onClick={onChange} className={`btn ${code === "user" || code === "empty" ? "btn-solid" : "btn-ghost"}`}>{t("scan.change")}</button>
+        <button type="button" onClick={() => actions.startScan("denizarslan-ornek", "")} className="btn btn-ghost">{t("scan.trySample")}</button>
+        <button type="button" onClick={actions.cancelScan} className="btn btn-ghost">{t("common.cancel")}</button>
+      </div>
+    </section>
+  );
+}
+
+export default function MyEvidencePage() {
+  const { t, lang } = useT();
+  const db = useDb();
+  const { scan, publicProfile } = db;
+  const [params] = useSearchParams();
+  const [again, setAgain] = useState(false);
+
+  if (!scan || again) {
+    return (
+      <>
+        <PageHead title={t("me.title")} />
+        <div className="mt-8"><ScanForm initial={scan?.live ? scan.github : ""} onCancel={scan ? () => setAgain(false) : undefined} /></div>
+      </>
+    );
+  }
+  if (!scan.done) {
+    return (
+      <>
+        <PageHead title={t("me.title")} />
+        <div className="mt-8">{scan.error ? <ScanFailed scan={scan} onChange={() => setAgain(true)} /> : <ScanProgress scan={scan} />}</div>
+      </>
+    );
+  }
+
+  const me = findCandidate(db, ME)!;
+  const { live } = me;
+  return (
+    <>
+      <PageHead title={t("me.title")} subtitle={live ? `${me.name} · ${t("me.liveFrom", { user: me.github, when: fmtSlot(live.at, lang) })}` : `${t("me.sample")}: ${me.name} · ${me.title}`}>
+        <button type="button" onClick={() => setAgain(true)} className="btn btn-ghost">{t("scan.again")}</button>
+      </PageHead>
+      {live && (
+        <p className="mt-3 max-w-3xl text-[13px] leading-relaxed text-muted">
+          {t("me.coverage", { n: live.repos, total: live.eligible, files: live.files })}
+          {!live.cv && ` ${t("me.noCv")}`}
+        </p>
+      )}
+      <div className="mt-8"><EvidenceExplorer key={live?.at ?? 0} candidate={me} claimId={params.get("iddia") ?? undefined} /></div>
+      <section className="glass mt-5 rounded-[30px] p-6 sm:p-8"><SkillTimeline candidate={me} /></section>
+      <BadgePanel candidate={me} />
+
+      <section className="glass mt-5 flex flex-wrap items-center justify-between gap-5 rounded-[30px] p-6 sm:p-7">
+        <label className="flex max-w-xl cursor-pointer items-start gap-4">
+          <input type="checkbox" role="switch" checked={publicProfile} onChange={(e) => actions.setPublicProfile(e.target.checked)} className="switch mt-0.5" />
+          <span>
+            <span className="block text-[15px] font-semibold text-fg">{t("me.public")}</span>
+            <span className="mt-1 block text-[13px] leading-relaxed text-muted">{t("me.publicHint")}</span>
+          </span>
+        </label>
+        {publicProfile && (
+          <div className="flex gap-2">
+            <CopyLink path={`/p/${ME}`} />
+            <Link to={`/p/${ME}`} className="btn btn-solid">{t("rep.title")}</Link>
+          </div>
+        )}
+      </section>
+    </>
+  );
+}

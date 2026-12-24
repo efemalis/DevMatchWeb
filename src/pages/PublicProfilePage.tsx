@@ -1,0 +1,100 @@
+import { FileDown } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import CodeView from "../components/evidence/CodeView";
+import { EvidenceBar, EvidenceLegend, StatusMark } from "../components/evidence/Status";
+import SkillTimeline from "../components/evidence/SkillTimeline";
+import CopyLink from "../components/ui/CopyLink";
+import Logo from "../components/ui/Logo";
+import { Empty } from "../components/ui/PageHead";
+import { ME } from "../data/candidates";
+import { fmtSlot } from "../lib/dates";
+import { countStatuses, STATUSES } from "../lib/match";
+import { useT } from "../lib/prefs";
+import { findCandidate, useDb } from "../lib/store";
+import { hasTimeline } from "../lib/timeline";
+
+/** Girişsiz açılan kanıt raporu. İletişim bilgisi ve ilan uyumu burada yer almaz. */
+export default function PublicProfilePage() {
+  const { id } = useParams();
+  const { t, lang } = useT();
+  const db = useDb();
+  const candidate = findCandidate(db, id);
+  const hidden = id === ME && !(db.publicProfile && db.scan?.done);
+  const [today] = useState(() => new Intl.DateTimeFormat(lang === "tr" ? "tr-TR" : "en-GB", { dateStyle: "long" }).format(Date.now()));
+
+  useEffect(() => {
+    if (!candidate || hidden) return;
+    const previous = document.title;
+    document.title = `${candidate.name} · ${t("rep.title")}`;
+    return () => {
+      document.title = previous;
+    };
+  });
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [id]);
+
+  const counts = candidate && countStatuses(candidate);
+
+  return (
+    <div className="min-h-screen">
+      <div aria-hidden="true" className="backdrop" />
+      <div className="relative mx-auto max-w-4xl px-4 pb-20 pt-6 sm:px-8 print:max-w-none print:p-0">
+        <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-4">
+          <Link to="/" aria-label="DevMatch"><Logo /></Link>
+          {candidate && !hidden && (
+            <div className="no-print flex gap-2">
+              <CopyLink path={`/p/${candidate.id}`} />
+              <button type="button" onClick={() => window.print()} className="btn btn-solid">
+                <FileDown className="h-4 w-4" />
+                {t("cand.pdf")}
+              </button>
+            </div>
+          )}
+        </header>
+
+        <main className="mt-10 print:mt-8">
+          {!candidate && <Empty title={t("cand.notFound")} />}
+          {candidate && hidden && <Empty title={t("rep.private")} hint={t("rep.privateHint")} />}
+          {candidate && counts && !hidden && (
+            <article className="glass rounded-[36px] p-6 sm:p-10">
+              <p className="text-[13px] text-muted">{t("rep.title")} · {candidate.live ? t("me.liveFrom", { user: candidate.github, when: fmtSlot(candidate.live.at, lang) }) : `${today} · ${t("rep.sample")}`}</p>
+              <h1 className="mt-3 text-4xl font-semibold tracking-[-0.03em] text-fg sm:text-5xl">{candidate.name}</h1>
+              <p className="mt-2 text-sm text-soft">{[candidate.title, candidate.location, t("cv.commitsYear", { n: candidate.commitsLastYear })].filter(Boolean).join(" · ")}</p>
+              <p className="mt-6 max-w-2xl text-[15px] leading-relaxed text-soft">{candidate.bio}</p>
+              <div className="keep mt-8 space-y-5">
+                <EvidenceBar counts={counts} />
+                <EvidenceLegend counts={counts} />
+              </div>
+              {hasTimeline(candidate) && (
+                <section>
+                  <hr className="hairline my-9 print:my-6" />
+                  <SkillTimeline candidate={candidate} />
+                </section>
+              )}
+              {STATUSES.filter((s) => counts[s] > 0).map((s) => (
+                <section key={s}>
+                  <hr className="hairline my-9 print:my-6" />
+                  <div className="keep">
+                    <h2 className="text-lg font-semibold text-fg">{t(`ev.${s}`)}</h2>
+                    <p className="mt-1 text-[13px] text-muted">{t(`ev.${s}.why`)}</p>
+                  </div>
+                  <ul className="mt-6 space-y-6">
+                    {candidate.claims.filter((c) => c.status === s).map((c) => (
+                      <li key={c.id} className="keep">
+                        <p className="flex items-start gap-3 text-sm font-medium leading-5 text-fg"><StatusMark status={s} />{c.text}</p>
+                        {c.snippets[0] && <div className="mt-3.5"><CodeView snippet={c.snippets[0]} status={s} /></div>}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
+            </article>
+          )}
+        </main>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,188 @@
+export type Role = "company" | "candidate";
+
+/** Bir iddianın public kaynak koddaki karşılığı. */
+export type EvidenceStatus = "verified" | "partial" | "missing" | "unverifiable";
+
+export interface CodeSnippet {
+  repo: string;
+  path: string;
+  /** İlk satırın dosyadaki numarası. */
+  start: number;
+  code: string;
+  /** Kanıt sayılan satırların dosyadaki numaraları. */
+  hits: number[];
+  /** Gerçek taramada dosyanın GitHub adresi. */
+  url?: string;
+}
+
+export interface Claim {
+  id: string;
+  /** CV'de geçen ifade; adayın kendi metni olduğu için çevrilmez. */
+  text: string;
+  status: EvidenceStatus;
+  skills: string[];
+  /** Birden çok teknoloji içeren iddiada her birinin kendi durumu. */
+  skillStatus?: Record<string, EvidenceStatus>;
+  snippets: CodeSnippet[];
+}
+
+/** CV metninden çıkarılan, henüz denetlenmemiş iddia. */
+export interface CvClaim {
+  text: string;
+  skills: string[];
+  /** Kapalı kaynak olduğu metinde yazıyor. */
+  closed?: boolean;
+}
+
+export type ArchSignal = "manifest" | "layers" | "tests" | "ci" | "container" | "schema";
+
+export interface Repo {
+  name: string;
+  language: string;
+  color: string;
+  commits: number;
+  description: string;
+  /** Örnek repolarda çalışılan aralık: [kaç ay önce başladı, kaç ay önce bitti]. */
+  span?: [number, number];
+}
+
+/** Bir teknolojinin doğrulandığı repoların açılışı ile son güncellemesi arası. */
+export interface TimelineRow {
+  skill: string;
+  from: number;
+  to: number;
+  repos: string[];
+}
+
+export interface Candidate {
+  id: string;
+  name: string;
+  title: string;
+  location: string;
+  github: string;
+  email: string;
+  phone: string;
+  bio: string;
+  lastCommitDays: number;
+  commitsLastYear: number;
+  /** 0-100; taramadan gelen mimari ve aktiflik sinyalleri. */
+  archScore: number;
+  actScore: number;
+  claims: Claim[];
+  /** CV'de geçmeyen ama kodda görülen teknolojiler. */
+  extra?: Claim[];
+  /** Yalnızca gerçek taramada; örnek profillerde repolardan hesaplanır. */
+  timeline?: TimelineRow[];
+  repos: Repo[];
+  experience: { role: string; company: string; period: string; bullets: string[] }[];
+  education: { degree: string; school: string; year: string }[];
+  languages: string[];
+  /** Yalnızca gerçek GitHub taramasından gelen profilde bulunur. */
+  live?: { at: number; cv: boolean; repos: number; eligible: number; files: number; signals: ArchSignal[] };
+}
+
+export interface Weights {
+  lang: number;
+  arch: number;
+  act: number;
+}
+
+export interface Job {
+  id: string;
+  title: string;
+  company: string;
+  team: string;
+  about: string;
+  summary: string;
+  location: string;
+  seniority: string;
+  workMode: string;
+  employment: string;
+  salary: string;
+  education: string;
+  stack: string[];
+  expectations: string[];
+  conditions: string[];
+  benefits: string[];
+  weights: Weights;
+  createdAt: number;
+}
+
+export type Stage = "applied" | "reviewing" | "interview" | "offer";
+
+export interface Interview {
+  status: "proposed" | "confirmed" | "declined";
+  slots: number[];
+  note: string;
+  chosen?: number;
+}
+
+export interface Application {
+  id: string;
+  jobId: string;
+  candidateId: string;
+  stage: Stage;
+  createdAt: number;
+  interview?: Interview;
+}
+
+export type NoticeKind =
+  | "applied"
+  | "newJob"
+  | "stage"
+  | "invited"
+  | "confirmed"
+  | "declined"
+  | "cancelled"
+  | "scanDone";
+
+export interface Notice {
+  id: string;
+  to: Role;
+  kind: NoticeKind;
+  candidateId?: string;
+  jobId?: string;
+  stage?: Stage;
+  slot?: number;
+  at: number;
+  read: boolean;
+}
+
+/** API'deki AnalysisJobs aşamalarıyla aynı adlar. */
+export type ScanStage = "queued" | "fetching" | "extracting" | "scoring" | "done";
+export type ScanErrorCode = "user" | "empty" | "limit" | "network";
+
+/** Şirketin aday hakkındaki iç notu; aday görmez. */
+export interface Note {
+  id: string;
+  candidateId: string;
+  text: string;
+  at: number;
+}
+
+export interface Message {
+  id: string;
+  appId: string;
+  from: Role;
+  text: string;
+  at: number;
+  read: boolean;
+}
+
+export interface Scan {
+  github: string;
+  cvName: string;
+  startedAt: number;
+  done: boolean;
+  /** Gerçek tarama; yoksa örnek profil gösterilir. */
+  live?: boolean;
+  cv?: CvClaim[];
+  stage?: ScanStage;
+  percent?: number;
+  log?: string[];
+  /** Sunumda bitmiş gerçek taramanın kaydı oynatılır; GitHub'a yeniden bağlanılmaz. */
+  replay?: boolean;
+  error?: { code: ScanErrorCode; resetAt?: number };
+  /** Yeniden tarama iptal edilirse geri dönülecek son tamamlanmış tarama. */
+  previous?: Scan;
+}

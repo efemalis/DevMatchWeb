@@ -1,0 +1,125 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { useStatusText } from "../components/process/ApplicationStatus";
+import InviteDialog from "../components/process/InviteDialog";
+import { MobileJobSelect, useJobFilter } from "../components/shell/Navigation";
+import PageHead from "../components/ui/PageHead";
+import { fmtPct } from "../lib/dates";
+import { matchJob } from "../lib/match";
+import { useT } from "../lib/prefs";
+import { actions, findCandidate, useDb } from "../lib/store";
+import type { Stage } from "../types";
+
+const STAGES: Stage[] = ["applied", "reviewing", "interview", "offer"];
+
+export default function BoardPage() {
+  const { t, lang } = useT();
+  const db = useDb();
+  const statusOf = useStatusText();
+  const { job, companyJobs } = useJobFilter();
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [over, setOver] = useState<Stage | null>(null);
+  const [inviteId, setInviteId] = useState<string | null>(null);
+
+  const cards = db.applications.flatMap((app) => {
+    const appJob = companyJobs.find((j) => j.id === app.jobId);
+    const candidate = findCandidate(db, app.candidateId);
+    if (!appJob || !candidate || (job && appJob.id !== job.id)) return [];
+    return [{ app, job: appJob, candidate, score: matchJob(candidate, appJob).score }];
+  });
+
+  /** Mülakat sütunu saat önerisi ister; davet gönderilmezse aday yerinde kalır. */
+  const move = (id: string, stage: Stage) => {
+    if (db.applications.find((a) => a.id === id)?.stage === stage) return;
+    if (stage === "interview") setInviteId(id);
+    else actions.moveStage(id, stage);
+  };
+  const invited = db.applications.find((a) => a.id === inviteId);
+
+  return (
+    <>
+      <PageHead title={t("board.title")} subtitle={`${job?.title ?? t("nav.allJobs")} · ${t("board.hint")}`} />
+      <MobileJobSelect />
+
+      <div className="scroll-thin -mx-4 mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-4 sm:-mx-6 sm:px-6 lg:mx-0 lg:grid lg:grid-cols-4 lg:overflow-visible lg:px-0">
+        {STAGES.map((stage) => {
+          const list = cards.filter((c) => c.app.stage === stage).sort((a, b) => b.score - a.score);
+          return (
+            <section
+              key={stage}
+              aria-label={t(`stage.${stage}`)}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setOver(stage);
+              }}
+              onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setOver(null)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setOver(null);
+                const id = e.dataTransfer.getData("text/plain");
+                if (id) move(id, stage);
+              }}
+              className={`glass flex min-h-[420px] w-[78vw] max-w-[320px] shrink-0 snap-center flex-col rounded-[28px] p-3 transition-shadow lg:w-auto lg:max-w-none ${
+                over === stage && dragId ? "!shadow-[inset_0_0_70px_rgb(var(--tint)/0.16)]" : ""
+              }`}
+            >
+              <h2 className="flex items-baseline justify-between px-3 pb-4 pt-3 text-[15px] font-semibold text-fg">
+                {t(`stage.${stage}`)}
+                <span className="text-[13px] font-normal text-muted tabular-nums">{list.length}</span>
+              </h2>
+              <ul className="flex flex-1 flex-col gap-2.5">
+                {list.map(({ app, job: appJob, candidate, score }) => (
+                  <li
+                    key={app.id}
+                    draggable
+                    onDragStart={(e) => {
+                      e.dataTransfer.setData("text/plain", app.id);
+                      e.dataTransfer.effectAllowed = "move";
+                      setDragId(app.id);
+                    }}
+                    onDragEnd={() => {
+                      setDragId(null);
+                      setOver(null);
+                    }}
+                    className={`cursor-grab rounded-[20px] bg-tint/[0.07] p-4 transition hover:bg-tint/[0.12] active:cursor-grabbing ${dragId === app.id ? "opacity-40" : ""}`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <Link draggable={false} to={`/adaylar/${candidate.id}?job=${appJob.id}`} className="min-w-0 text-[15px] font-medium leading-snug text-fg hover:underline">
+                        {candidate.name}
+                      </Link>
+                      <span className="text-[15px] font-light text-fg tabular-nums">{fmtPct(score, lang)}</span>
+                    </div>
+                    <p className="mt-0.5 text-[13px] leading-snug text-muted">{appJob.title}</p>
+                    {app.interview && app.stage === "interview" && <p className="mt-2.5 text-[13px] leading-snug text-soft">{statusOf(app)}</p>}
+                    <div className="mt-3.5 flex flex-wrap items-center gap-2">
+                      <select
+                        value={app.stage}
+                        onChange={(e) => move(app.id, e.target.value as Stage)}
+                        aria-label={`${candidate.name}: ${t("stage.label")}`}
+                        className="select"
+                      >
+                        {STAGES.map((s) => (
+                          <option key={s} value={s}>{t(`stage.${s}`)}</option>
+                        ))}
+                      </select>
+                      {app.interview?.status === "declined" && app.stage === "interview" && (
+                        <button type="button" onClick={() => setInviteId(app.id)} className="btn btn-ghost h-8 px-3">
+                          {t("inv.again")}
+                        </button>
+                      )}
+                    </div>
+                  </li>
+                ))}
+                {list.length === 0 && (
+                  <li className="grid flex-1 place-items-center rounded-[20px] border border-dashed border-tint/15 text-[13px] text-faint">{t("board.empty")}</li>
+                )}
+              </ul>
+            </section>
+          );
+        })}
+      </div>
+      <p className="mt-3 text-[13px] text-muted">{t("board.cancelHint")}</p>
+      {invited && <InviteDialog app={invited} onClose={() => setInviteId(null)} />}
+    </>
+  );
+}

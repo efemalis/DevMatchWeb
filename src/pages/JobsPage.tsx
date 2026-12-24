@@ -1,0 +1,121 @@
+import { useRef } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import ApplyButton from "../components/match/ApplyButton";
+import { LikeButton } from "../components/TransitionsUI";
+import Meter from "../components/ui/Meter";
+import PageHead, { Empty, SearchField, TagRow } from "../components/ui/PageHead";
+import { ME } from "../data/candidates";
+import { fmtAgo } from "../lib/dates";
+import { matchJob } from "../lib/match";
+import { pointerLight } from "../lib/pointerLight";
+import { useT } from "../lib/prefs";
+import { actions, findCandidate, useDb } from "../lib/store";
+import { useQueryFilters } from "../lib/useQueryFilters";
+import type { Job } from "../types";
+
+const TAGS = ["C#", ".NET", "TypeScript", "React", "Flutter", "SQL", "Docker"];
+
+export default function JobsPage() {
+  const { t } = useT();
+  const db = useDb();
+  const [, setParams] = useSearchParams();
+  const { q, tag, high, saved, set } = useQueryFilters();
+  const scanned = Boolean(db.scan?.done);
+  const me = findCandidate(db, ME)!;
+  const all = t("common.all");
+  const needle = q.trim().toLocaleLowerCase("tr");
+
+  const visible = db.jobs
+    .map((job) => ({ job, score: scanned ? matchJob(me, job).score : null }))
+    .filter(
+      ({ job, score }) =>
+        (!high || (score ?? 0) >= 70) &&
+        (!saved || db.savedJobs.includes(job.id)) &&
+        (!tag || job.stack.some((s) => s.toLowerCase() === tag.toLowerCase())) &&
+        (!needle || [job.title, job.company, ...job.stack].some((s) => s.toLocaleLowerCase("tr").includes(needle)))
+    )
+    .sort((a, b) => (b.score ?? 0) - (a.score ?? 0) || b.job.createdAt - a.job.createdAt);
+
+  return (
+    <>
+      <PageHead title={t("job.title")} subtitle={t("job.count", { n: visible.length })}>
+        <SearchField value={q} onChange={(v) => set("q", v)} label={t("job.search")} />
+      </PageHead>
+
+      {!db.scan && (
+        <div className="glass mt-7 flex flex-wrap items-center justify-between gap-4 rounded-[26px] py-4 pl-6 pr-4">
+          <p className="text-sm text-soft">{t("job.scanFirst")}</p>
+          <Link to="/kanitlarim" className="btn btn-solid">{t("job.scanCta")}</Link>
+        </div>
+      )}
+
+      <div className="mt-7 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 lg:mt-9">
+        <TagRow tags={[all, ...TAGS]} active={tag || all} onPick={(v) => set("tag", v === all ? "" : v)} label={t("ov.skill")} />
+        <div className="flex gap-2">
+          <button type="button" aria-pressed={saved} onClick={() => set("saved", saved ? "" : "1")} className="btn btn-ghost h-9">{t("job.saved")}</button>
+          {scanned && (
+            <button type="button" aria-pressed={high} onClick={() => set("high", high ? "" : "1")} className="btn btn-ghost h-9">{t("cand.high")}</button>
+          )}
+        </div>
+      </div>
+
+      <div className="mt-6">
+        {visible.length === 0 ? (
+          <Empty title={t("job.empty")} hint={t("cand.emptyHint")}>
+            <button type="button" onClick={() => setParams({})} className="btn btn-solid">{t("common.clearFilters")}</button>
+          </Empty>
+        ) : (
+          <div className={`grid gap-5 md:grid-cols-2 ${visible.length > 4 ? "2xl:grid-cols-3" : ""}`}>
+            {visible.map(({ job, score }, i) => (
+              <JobCard key={job.id} job={job} score={score} index={i} saved={db.savedJobs.includes(job.id)} />
+            ))}
+          </div>
+        )}
+      </div>
+    </>
+  );
+}
+
+function JobCard({ job, score, index, saved }: { job: Job; score: number | null; index: number; saved: boolean }) {
+  const { t, lang } = useT();
+  const navigate = useNavigate();
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const to = `/ilanlar/${job.id}`;
+  return (
+    <article
+      {...pointerLight}
+      onClick={() => navigate(to)}
+      style={{ animationDelay: `${Math.min(index, 8) * 50}ms` }}
+      className="match-card glass rise flex min-h-[300px] cursor-pointer flex-col overflow-hidden rounded-[30px] p-6"
+    >
+      <canvas ref={canvasRef} className="t-confetti-canvas" aria-hidden="true" />
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-[21px] font-semibold leading-tight tracking-tight text-fg">
+            <Link to={to} onClick={(e) => e.stopPropagation()}>{job.title}</Link>
+          </h2>
+          <p className="mt-1 text-[13px] text-muted">{job.company} · {job.workMode}</p>
+        </div>
+        <LikeButton liked={saved} onToggle={() => actions.toggleSavedJob(job.id)} />
+      </div>
+      <div className="mt-auto pt-8">
+        <div className="flex items-end justify-between gap-3">
+          {score === null ? (
+            <p className="line-clamp-2 max-w-[90%] text-sm leading-relaxed text-soft">{job.summary}</p>
+          ) : (
+            <p className="text-[64px] font-light leading-[0.8] tracking-[-0.04em] text-fg tabular-nums">
+              {score}
+              <span className="ml-1 align-top text-lg font-normal leading-none tracking-normal text-muted">%</span>
+            </p>
+          )}
+          {score !== null && <p className="text-right text-xs text-muted">{t("job.posted", { when: fmtAgo(job.createdAt, lang) })}</p>}
+        </div>
+        {score !== null && <div className="mt-6"><Meter value={score} /></div>}
+      </div>
+      <div className="mt-6 flex items-center justify-between gap-3" onClick={(e) => e.stopPropagation()}>
+        <span className="min-w-0 truncate text-[13px] text-soft">{job.stack.join("  ·  ")}</span>
+        <div className="shrink-0"><ApplyButton jobId={job.id} canvasRef={canvasRef} /></div>
+      </div>
+    </article>
+  );
+}

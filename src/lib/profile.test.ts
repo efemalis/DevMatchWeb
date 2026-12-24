@@ -1,0 +1,74 @@
+import { describe, expect, it } from "vitest";
+import { API, repo, snapshot } from "../test/fixtures";
+import { matchCriteria } from "./match";
+import { activityScore, archSignals, buildProfile, findEvidence } from "./profile";
+import { findSkill, pickFiles } from "./skills";
+
+const NOW = Date.UTC(2026, 11, 24);
+const evidence = (skill: string, ...repos: Parameters<typeof snapshot>) => findEvidence(findSkill(skill)!, snapshot(...repos));
+
+describe("dosyadan kanıt", () => {
+  it("bağımlılık satırını doğrudan kanıt sayar ve satır numarasını verir", () => {
+    const found = evidence("CQRS", API);
+    expect(found.status).toBe("verified");
+    expect(found.snippets[0]).toMatchObject({ repo: "shop-api", path: "src/Api/Api.csproj", hits: [6] });
+    expect(found.snippets[0].url).toBe("https://github.com/ornek/shop-api/blob/main/src/Api/Api.csproj#L6");
+  });
+  it("yalnızca compose dosyasında geçen Docker ve Redis kısmi kalır", () => {
+    expect(evidence("Docker", API).status).toBe("partial");
+    expect(evidence("Redis", API).status).toBe("partial");
+  });
+  it("karşılığı olmayanı eksik sayar", () => expect(evidence("Kubernetes", API)).toEqual({ status: "missing", snippets: [], repos: [] }));
+  it("README'yi, yorum satırını ve benzer paket adını kanıt saymaz", () => {
+    const r = repo("x", { "README.md": "FROM node\nflask", "requirements.txt": "# flask\nflask-cors==4.0", "package.json": `{ "name": "react", "dependencies": { "react-icons": "^5.0.0" } }` });
+    for (const s of ["Docker", "Flask", "React"]) expect(evidence(s, r).status).toBe("missing");
+  });
+  it("parçada şifre değerini göstermez", () => {
+    expect(evidence("Redis", API).snippets[0].code).not.toContain("cok-gizli");
+  });
+  it("bir dil için en az üç kaynak dosya ister", () => {
+    const py = (n: number) => repo("p", Object.fromEntries(Array.from({ length: n }, (_, i) => [`a${i}.py`, "print()"])));
+    expect(evidence("Python", py(2)).status).toBe("partial");
+    expect(evidence("Python", py(3)).status).toBe("verified");
+  });
+});
+
+describe("profil", () => {
+  const cv = [
+    { text: ".NET ve Kubernetes ile servis", skills: [".NET", "Kubernetes"] },
+    { text: "Kapalı kaynak Kafka hattı", skills: ["Kafka"], closed: true },
+    { text: "GraphQL", skills: ["GraphQL"] },
+    { text: "Ekibe liderlik ettim", skills: [] },
+  ];
+  const me = buildProfile(snapshot(API), cv, NOW);
+
+  it("dört durumu ayırır", () => expect(me.claims.map((c) => c.status)).toEqual(["partial", "unverifiable", "missing", "unverifiable"]));
+  it("birleşik iddiada her teknolojiyi kendi durumuyla puanlar", () => {
+    expect(matchCriteria(me, ["ASP.NET Core", "k8s"]).map((c) => c.status)).toEqual(["verified", "missing"]);
+  });
+  it("CV'de olmayıp kodda görüleni ayrı listeler ve ilana sayar", () => {
+    expect(me.extra!.map((c) => c.text)).toContain("CQRS");
+    expect(matchCriteria(me, ["PostgreSQL"])[0].status).toBe("verified");
+  });
+  it("CV yoksa koddakileri asıl liste yapar", () => {
+    const bare = buildProfile(snapshot(API), [], NOW);
+    expect(bare.extra).toEqual([]);
+    expect(bare.claims.map((c) => c.text)).toContain("C#");
+  });
+  it("aynı girdiye her zaman aynı sonucu verir", () => expect(buildProfile(snapshot(API), cv, NOW)).toEqual(me));
+});
+
+it("Flutter şablonunun hazır testini test saymaz", () => {
+  expect(archSignals([repo("m", { "pubspec.yaml": "", "test/widget_test.dart": "" })])).toEqual(["manifest"]);
+  expect(archSignals([repo("m", { "pubspec.yaml": "", "test/cart_test.dart": "" })])).toContain("tests");
+});
+
+it("aktifliği tazelik ve commit sayısından hesaplar", () => {
+  expect(activityScore(2, 400)).toBe(100);
+  expect(activityScore(60, 40)).toBe(35);
+  expect(activityScore(400, 0)).toBe(0);
+});
+
+it("okunacak dosyaları seçerken bağımlılık klasörlerini ve .env'i atlar", () => {
+  expect(pickFiles(["node_modules/a/package.json", ".env", "README.md", "web/package.json", "package.json", "src/bin/Debug/x.csproj"])).toEqual(["package.json", "web/package.json"]);
+});

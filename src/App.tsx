@@ -1,0 +1,43 @@
+import { BrowserRouter, Route, Routes } from "react-router-dom";
+import Shell, { Only } from "./components/shell/Shell";
+import ApplicationsPage from "./pages/ApplicationsPage";
+import BoardPage from "./pages/BoardPage";
+import CalendarPage from "./pages/CalendarPage";
+import CandidatePage from "./pages/CandidatePage";
+import CandidatesPage from "./pages/CandidatesPage";
+import JobPage from "./pages/JobPage";
+import JobsPage from "./pages/JobsPage";
+import LandingAuthPage from "./pages/LandingAuthPage";
+import MessagesPage from "./pages/MessagesPage";
+import MyEvidencePage from "./pages/MyEvidencePage";
+import NotFoundPage from "./pages/NotFoundPage";
+import OverviewPage from "./pages/OverviewPage";
+import PublicProfilePage from "./pages/PublicProfilePage";
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<LandingAuthPage />} />
+        <Route path="/p/:id" element={<PublicProfilePage />} />
+        <Route element={<Shell />}>
+          <Route element={<Only role="company" />}>
+            <Route path="/adaylar" element={<CandidatesPage />} />
+            <Route path="/adaylar/:id" element={<CandidatePage />} />
+            <Route path="/pano" element={<BoardPage />} />
+            <Route path="/ozet" element={<OverviewPage />} />
+          </Route>
+          <Route element={<Only role="candidate" />}>
+            <Route path="/ilanlar" element={<JobsPage />} />
+            <Route path="/ilanlar/:id" element={<JobPage />} />
+            <Route path="/kanitlarim" element={<MyEvidencePage />} />
+            <Route path="/basvurular" element={<ApplicationsPage />} />
+          </Route>
+          <Route path="/takvim" element={<CalendarPage />} />
+          <Route path="/mesajlar" element={<MessagesPage />} />
+        </Route>
+        <Route path="*" element={<NotFoundPage />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
