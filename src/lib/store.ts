@@ -143,6 +143,8 @@ function setSync(patch: Partial<Sync>) {
 let rev = "";
 /** Yolda olan kayıt sayısı ve kaçıncı kayıtta olunduğu; bu sırada okunan eski hal ekrana yazılmaz. */
 let saving = 0;
+/** Şifre değişirken eski anahtar geçersizleşir; o sırada giden okuma oturumu kapatmasın. */
+let rekeying = false;
 let epoch = 0;
 let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -152,7 +154,7 @@ const remote = () => Boolean(getAccount()) && !db.tour;
 /** Sunucudaki son hali alır. Değişiklik yoksa sunucu gövde göndermez. */
 export async function refresh() {
   const account = getAccount();
-  if (!account || db.tour) return;
+  if (!account || db.tour || rekeying) return;
   const at = epoch;
   try {
     const next = await request<{ rev: string; db: Omit<Db, "tour"> }>("GET", `web/state?rev=${rev}`, undefined, account.token);
@@ -164,7 +166,7 @@ export async function refresh() {
     }
     setSync({ ready: true, offline: false });
   } catch (e) {
-    if (getAccount() !== account) return;
+    if (getAccount() !== account || rekeying) return;
     if (e instanceof ApiError && e.status === 401) return signOut();
     setSync({ offline: true });
   }
@@ -224,15 +226,20 @@ async function save<T>(method: string, path: string, body?: unknown): Promise<{ 
   return result;
 }
 
+/** Çok fazla yanlış şifre denendiğinde `direct` bunu döndürür. */
+export const TOO_MANY = "429";
+
 /** Genel hata şeridini kullanmadan yazar; olmazsa sunucunun açıklamasını (yoksa boş metin) döndürür. */
-async function direct(method: string, path: string, body: unknown): Promise<string | null> {
+async function direct<T>(method: string, path: string, body: unknown, done?: (data: T | null) => void): Promise<string | null> {
   const account = getAccount();
   if (!account) return "";
   try {
-    await request(method, path, body, account.token);
+    const data = await request<T>(method, path, body, account.token);
+    if (getAccount() === account) done?.(data);
     return null;
   } catch (e) {
     if (e instanceof ApiError && e.status === 401 && getAccount() === account) signOut();
+    if (e instanceof ApiError && e.status === 429) return TOO_MANY;
     return e instanceof ApiError ? e.message : "";
   }
 }
@@ -670,8 +677,16 @@ export const actions = {
     }
     return problem;
   },
-  changePassword: (oldPassword: string, newPassword: string) =>
-    direct("POST", "auth/change-password", { userId: getAccount()?.id, oldPassword, newPassword }),
+  /** Öteki cihazlardaki oturumlar kapanır; bu sekme sunucunun verdiği yeni anahtarla sürer. */
+  async changePassword(oldPassword: string, newPassword: string): Promise<string | null> {
+    rekeying = true;
+    const problem = await direct<{ token: string }>("POST", "auth/change-password", { userId: getAccount()?.id, oldPassword, newPassword }, (data) => {
+      const account = getAccount();
+      if (account && data?.token) setAccount({ ...account, token: data.token });
+    });
+    rekeying = false;
+    return problem;
+  },
 
   /** Hesaba bağlı bütün kayıtları JSON dosyası olarak indirir. */
   async downloadData(): Promise<boolean> {

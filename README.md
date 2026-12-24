@@ -50,7 +50,7 @@ dotnet run
 
 ## Doğruluk
 
-`/dogruluk` sayfası, kurallar yazılırken hiç kullanılmamış 13 repodaki ölçümü gösterir: 77 doğrulamanın 76'sı doğru, var olan 92 teknolojinin 79'u bulundu. Repolardaki teknolojileri ölçümden önce bir yapay zekâ (Claude) işaretledi, bir insan ayrıca kontrol etmedi. Bu repolardaki bazı hatalar sonradan düzeltildiği için aynı repolarla yeniden ölçüm yayımlanmamalı (`--write`), yeni repolar seçilmelidir.
+`/dogruluk` sayfası, kurallar yazılırken hiç kullanılmamış 13 repodaki ölçümü gösterir: 66 doğrulamanın hepsi doğru, var olan 80 teknolojinin 67'si bulundu. Repolardaki teknolojileri ölçümden önce bir yapay zekâ (Claude) işaretledi, bir insan ayrıca kontrol etmedi. Bu repolardaki bazı hatalar sonradan düzeltildiği için aynı repolarla yeniden ölçüm yayımlanmamalı (`--write`), yeni repolar seçilmelidir.
 
 ## Kişisel veriler
 

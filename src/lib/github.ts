@@ -118,7 +118,7 @@ export function pickSources(repos: RepoFacts[]) {
   });
 }
 
-const cacheKey = (user: string) => `devmatch.github.3.${user.toLowerCase()}`;
+const cacheKey = (user: string) => `devmatch.github.4.${user.toLowerCase()}`;
 
 function cached(user: string): Snapshot | null {
   try {

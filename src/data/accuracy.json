@@ -2,23 +2,23 @@
  "technologies": 58,
  "sets": {
   "A": {
-   "repos": 13,
-   "present": 94,
-   "unsure": 20,
-   "verifiedRight": 87,
+   "repos": 26,
+   "present": 186,
+   "unsure": 41,
+   "verifiedRight": 169,
    "verifiedWrong": 0,
-   "partialRight": 5,
-   "partialWrong": 5,
-   "missed": 2
+   "partialRight": 9,
+   "partialWrong": 4,
+   "missed": 8
   },
   "B": {
    "repos": 13,
-   "present": 92,
-   "unsure": 21,
-   "verifiedRight": 76,
-   "verifiedWrong": 1,
-   "partialRight": 3,
-   "partialWrong": 6,
+   "present": 80,
+   "unsure": 23,
+   "verifiedRight": 66,
+   "verifiedWrong": 0,
+   "partialRight": 1,
+   "partialWrong": 0,
    "missed": 13
   }
  },
@@ -48,7 +48,7 @@
    "fixed": []
   },
   {
-   "set": "B",
+   "set": "A",
    "repo": "redbase-app/redb",
    "commit": "b78080ea2b082e7df5a331acc7117b2f4f857cbc",
    "lang": "C#",
@@ -70,9 +70,7 @@
    },
    "partial": {
     "right": [],
-    "wrong": [
-     "C++"
-    ]
+    "wrong": []
    },
    "missed": [
     "RabbitMQ",
@@ -101,7 +99,6 @@
    },
    "partial": {
     "right": [
-     "Node.js",
      "MySQL",
      "Docker"
     ],
@@ -109,11 +106,15 @@
      "SQL"
     ]
    },
-   "missed": [],
-   "fixed": []
+   "missed": [
+    "Node.js"
+   ],
+   "fixed": [
+    "Node.js"
+   ]
   },
   {
-   "set": "B",
+   "set": "A",
    "repo": "Nerimity/nerimity-server",
    "commit": "5df82e4d27bb0af92be8b03a3bd931320b8840e5",
    "lang": "TypeScript",
@@ -125,6 +126,7 @@
      "Node.js",
      "Express",
      "SQL",
+     "PostgreSQL",
      "Redis",
      "Firebase",
      "CI/CD",
@@ -135,16 +137,10 @@
    },
    "partial": {
     "right": [],
-    "wrong": [
-     "JavaScript"
-    ]
+    "wrong": []
    },
-   "missed": [
-    "PostgreSQL"
-   ],
-   "fixed": [
-    "PostgreSQL"
-   ]
+   "missed": [],
+   "fixed": []
   },
   {
    "set": "A",
@@ -176,7 +172,7 @@
    "fixed": []
   },
   {
-   "set": "B",
+   "set": "A",
    "repo": "ArchiveBox/electron-archivebox",
    "commit": "70b2b25914cee1c28e8de4fbe092548ea2db9aaf",
    "lang": "JavaScript",
@@ -186,22 +182,20 @@
     "right": [
      "JavaScript",
      "HTML/CSS",
+     "Node.js",
      "Python",
      "CI/CD"
     ],
     "wrong": []
    },
    "partial": {
-    "right": [],
+    "right": [
+     "Docker"
+    ],
     "wrong": []
    },
-   "missed": [
-    "Node.js",
-    "Docker"
-   ],
-   "fixed": [
-    "Node.js"
-   ]
+   "missed": [],
+   "fixed": []
   },
   {
    "set": "A",
@@ -230,15 +224,14 @@
    "partial": {
     "right": [],
     "wrong": [
-     "JavaScript",
-     "Node.js"
+     "JavaScript"
     ]
    },
    "missed": [],
    "fixed": []
   },
   {
-   "set": "B",
+   "set": "A",
    "repo": "openomen/openomen",
    "commit": "1fdfd8e273f6e9a017926913de4489592c185806",
    "lang": "Python",
@@ -290,7 +283,7 @@
    "fixed": []
   },
   {
-   "set": "B",
+   "set": "A",
    "repo": "discohaus/discopanel",
    "commit": "c8cbb0e988da6e2916ae5e01d65cf68ca57ab244",
    "lang": "Go",
@@ -309,20 +302,14 @@
      "JWT",
      "Test"
     ],
-    "wrong": [
-     "MySQL"
-    ]
+    "wrong": []
    },
    "partial": {
     "right": [],
-    "wrong": [
-     "Node.js"
-    ]
+    "wrong": []
    },
    "missed": [],
-   "fixed": [
-    "MySQL"
-   ]
+   "fixed": []
   },
   {
    "set": "A",
@@ -354,7 +341,7 @@
    "fixed": []
   },
   {
-   "set": "B",
+   "set": "A",
    "repo": "spatie/laravel-health",
    "commit": "5764c73eaf8963601b23ed753a877d53f72984b7",
    "lang": "PHP",
@@ -364,6 +351,7 @@
     "right": [
      "Tailwind CSS",
      "PHP",
+     "Laravel",
      "CI/CD",
      "Test"
     ],
@@ -371,20 +359,14 @@
    },
    "partial": {
     "right": [
-     "HTML/CSS"
+     "HTML/CSS",
+     "MySQL",
+     "Redis"
     ],
-    "wrong": [
-     "JavaScript"
-    ]
+    "wrong": []
    },
-   "missed": [
-    "Laravel",
-    "MySQL",
-    "Redis"
-   ],
-   "fixed": [
-    "Laravel"
-   ]
+   "missed": [],
+   "fixed": []
   },
   {
    "set": "A",
@@ -410,7 +392,7 @@
    "fixed": []
   },
   {
-   "set": "B",
+   "set": "A",
    "repo": "open-tap/homebrew-casks",
    "commit": "7d3057b50caaa793b97cb973af9a6f81e4152354",
    "lang": "Ruby",
@@ -458,7 +440,7 @@
    "fixed": []
   },
   {
-   "set": "B",
+   "set": "A",
    "repo": "inventree/inventree-app",
    "commit": "17a20cc128301336742f1b56310f32458226d3de",
    "lang": "Dart",
@@ -500,15 +482,13 @@
    },
    "partial": {
     "right": [],
-    "wrong": [
-     "Java"
-    ]
+    "wrong": []
    },
    "missed": [],
    "fixed": []
   },
   {
-   "set": "B",
+   "set": "A",
    "repo": "adaptyteam/AdaptySDK-KMP",
    "commit": "4e873e8b60940e5a23fb1d42c04e06ff78cfd4d0",
    "lang": "Kotlin",
@@ -525,9 +505,7 @@
    },
    "partial": {
     "right": [],
-    "wrong": [
-     "Java"
-    ]
+    "wrong": []
    },
    "missed": [],
    "fixed": []
@@ -559,7 +537,7 @@
    "fixed": []
   },
   {
-   "set": "B",
+   "set": "A",
    "repo": "openclaw/imsg",
    "commit": "a5982499eb39c4ef43c663c7259448f6420f0328",
    "lang": "Swift",
@@ -568,6 +546,7 @@
    "verified": {
     "right": [
      "Swift",
+     "SQLite",
      "CI/CD",
      "Test"
     ],
@@ -578,12 +557,9 @@
     "wrong": []
    },
    "missed": [
-    "SQL",
-    "SQLite"
+    "SQL"
    ],
-   "fixed": [
-    "SQLite"
-   ]
+   "fixed": []
   },
   {
    "set": "A",
@@ -610,7 +586,7 @@
    "fixed": []
   },
   {
-   "set": "B",
+   "set": "A",
    "repo": "wyrmrss/WyrmRSS",
    "commit": "4b819e5b183d8b3ca843863cb0feb1f8e95be9ca",
    "lang": "Rust",
@@ -623,6 +599,8 @@
      "React",
      "Rust",
      "SQL",
+     "PostgreSQL",
+     "SQLite",
      "Docker",
      "CI/CD",
      "Test"
@@ -630,16 +608,12 @@
     "wrong": []
    },
    "partial": {
-    "right": [
-     "PostgreSQL"
-    ],
+    "right": [],
     "wrong": [
      "Node.js"
     ]
    },
-   "missed": [
-    "SQLite"
-   ],
+   "missed": [],
    "fixed": []
   },
   {
@@ -672,7 +646,7 @@
    "fixed": []
   },
   {
-   "set": "B",
+   "set": "A",
    "repo": "60cycle/box4",
    "commit": "d92ad7fdc39c7554ef20260d8cb7c9927829c2d7",
    "lang": "C++",
@@ -717,7 +691,7 @@
    "fixed": []
   },
   {
-   "set": "B",
+   "set": "A",
    "repo": "AikidoSec/firewall-java",
    "commit": "b713b84dd4bb051e967feb30f591666fefc63896",
    "lang": "Java",
@@ -749,6 +723,352 @@
    "missed": [
     "SQLite"
    ],
+   "fixed": []
+  },
+  {
+   "set": "B",
+   "repo": "OutSystems/outsystems11-mcp",
+   "commit": "ded9b8b88c1ad573ee468d87e3f99d17625aca9a",
+   "lang": "C#",
+   "present": 4,
+   "unsure": 3,
+   "verified": {
+    "right": [
+     "C#",
+     "Python",
+     "CI/CD",
+     "Test"
+    ],
+    "wrong": []
+   },
+   "partial": {
+    "right": [],
+    "wrong": []
+   },
+   "missed": [],
+   "fixed": []
+  },
+  {
+   "set": "B",
+   "repo": "dsh-plugin-lab/dsh-workbuddy-bridge",
+   "commit": "de91cfc77cf75310b6e6162003af86bd72694297",
+   "lang": "TypeScript",
+   "present": 7,
+   "unsure": 0,
+   "verified": {
+    "right": [
+     "JavaScript",
+     "TypeScript",
+     "HTML/CSS",
+     "React",
+     "CI/CD",
+     "Test"
+    ],
+    "wrong": []
+   },
+   "partial": {
+    "right": [],
+    "wrong": []
+   },
+   "missed": [
+    "Node.js"
+   ],
+   "fixed": []
+  },
+  {
+   "set": "B",
+   "repo": "zikojs/server",
+   "commit": "eba7770e95d6f138a3494b1d51f6b21f047e4bc4",
+   "lang": "JavaScript",
+   "present": 4,
+   "unsure": 1,
+   "verified": {
+    "right": [
+     "JavaScript",
+     "HTML/CSS",
+     "Node.js",
+     "Express"
+    ],
+    "wrong": []
+   },
+   "partial": {
+    "right": [],
+    "wrong": []
+   },
+   "missed": [],
+   "fixed": []
+  },
+  {
+   "set": "B",
+   "repo": "Nikolai-Iakubovskii/app-paywall-pilot",
+   "commit": "4a4d2a8dbc2aa613d9a06ef1ea07a478f2d11ffd",
+   "lang": "Python",
+   "present": 2,
+   "unsure": 0,
+   "verified": {
+    "right": [
+     "Python",
+     "Test"
+    ],
+    "wrong": []
+   },
+   "partial": {
+    "right": [],
+    "wrong": []
+   },
+   "missed": [],
+   "fixed": []
+  },
+  {
+   "set": "B",
+   "repo": "spectre-oss/shiraz",
+   "commit": "fb4d60de4c460cf9d167d200fc07abdd84cac72c",
+   "lang": "Java",
+   "present": 14,
+   "unsure": 1,
+   "verified": {
+    "right": [
+     "JavaScript",
+     "HTML/CSS",
+     "Svelte",
+     "Swift",
+     "Python",
+     "Java",
+     "Go",
+     "Rust",
+     "C++",
+     "SQLite",
+     "CI/CD",
+     "Test"
+    ],
+    "wrong": []
+   },
+   "partial": {
+    "right": [],
+    "wrong": []
+   },
+   "missed": [
+    "Node.js",
+    "SQL"
+   ],
+   "fixed": [
+    "Node.js"
+   ]
+  },
+  {
+   "set": "B",
+   "repo": "haloydev/haloy",
+   "commit": "118a387f80cea5b2e1984c6665b506d50e679e52",
+   "lang": "Go",
+   "present": 6,
+   "unsure": 0,
+   "verified": {
+    "right": [
+     "Go",
+     "SQLite",
+     "CI/CD",
+     "Test"
+    ],
+    "wrong": []
+   },
+   "partial": {
+    "right": [],
+    "wrong": []
+   },
+   "missed": [
+    "SQL",
+    "Docker"
+   ],
+   "fixed": [
+    "Docker"
+   ]
+  },
+  {
+   "set": "B",
+   "repo": "R0Wi-DEV/workflow_ocr",
+   "commit": "572e9bbc589f477ecaa2d62d51005a43174d305a",
+   "lang": "PHP",
+   "present": 8,
+   "unsure": 4,
+   "verified": {
+    "right": [
+     "JavaScript",
+     "Vue",
+     "PHP",
+     "Docker",
+     "CI/CD",
+     "Test"
+    ],
+    "wrong": []
+   },
+   "partial": {
+    "right": [
+     "PostgreSQL"
+    ],
+    "wrong": []
+   },
+   "missed": [
+    "MySQL"
+   ],
+   "fixed": []
+  },
+  {
+   "set": "B",
+   "repo": "shakacode/control-plane-flow",
+   "commit": "e92370bc9da0bc860dd737d22b7ee8989a47babf",
+   "lang": "Ruby",
+   "present": 11,
+   "unsure": 6,
+   "verified": {
+    "right": [
+     "JavaScript",
+     "HTML/CSS",
+     "Python",
+     "Ruby",
+     "Docker",
+     "Terraform",
+     "CI/CD",
+     "Test"
+    ],
+    "wrong": []
+   },
+   "partial": {
+    "right": [],
+    "wrong": []
+   },
+   "missed": [
+    "PostgreSQL",
+    "Redis",
+    "JWT"
+   ],
+   "fixed": [
+    "JWT"
+   ]
+  },
+  {
+   "set": "B",
+   "repo": "gtech-mulearn/mulearn-app",
+   "commit": "ac88145b0f47def1d268fc8cac71a643f53af7e1",
+   "lang": "Dart",
+   "present": 7,
+   "unsure": 3,
+   "verified": {
+    "right": [
+     "Flutter",
+     "Dart",
+     "Python",
+     "Firebase",
+     "CI/CD",
+     "Test"
+    ],
+    "wrong": []
+   },
+   "partial": {
+    "right": [],
+    "wrong": []
+   },
+   "missed": [
+    "JWT"
+   ],
+   "fixed": []
+  },
+  {
+   "set": "B",
+   "repo": "JanYoStudio/WhatAnime",
+   "commit": "4d48ed15aa4958020493bfd84fff7205baa79b30",
+   "lang": "Kotlin",
+   "present": 6,
+   "unsure": 1,
+   "verified": {
+    "right": [
+     "Kotlin",
+     "Python",
+     "CI/CD",
+     "Test"
+    ],
+    "wrong": []
+   },
+   "partial": {
+    "right": [],
+    "wrong": []
+   },
+   "missed": [
+    "SQL",
+    "SQLite"
+   ],
+   "fixed": [
+    "SQLite"
+   ]
+  },
+  {
+   "set": "B",
+   "repo": "swiftvm-app/swiftvm",
+   "commit": "2518366c4a1dbf875cca80a2c7aadfc879a2e46c",
+   "lang": "Swift",
+   "present": 6,
+   "unsure": 3,
+   "verified": {
+    "right": [
+     "JavaScript",
+     "HTML/CSS",
+     "Swift",
+     "CI/CD",
+     "Test"
+    ],
+    "wrong": []
+   },
+   "partial": {
+    "right": [],
+    "wrong": []
+   },
+   "missed": [
+    "Node.js"
+   ],
+   "fixed": [
+    "Node.js"
+   ]
+  },
+  {
+   "set": "B",
+   "repo": "desktop-app/lib_ui",
+   "commit": "bb8359e5e385c1f92184151ab9fb937955a32806",
+   "lang": "C++",
+   "present": 1,
+   "unsure": 0,
+   "verified": {
+    "right": [
+     "C++"
+    ],
+    "wrong": []
+   },
+   "partial": {
+    "right": [],
+    "wrong": []
+   },
+   "missed": [],
+   "fixed": []
+  },
+  {
+   "set": "B",
+   "repo": "fmctools/cmf-watch-sdk",
+   "commit": "5300555d48cb8ea14692f859e476ddd9f775eb8e",
+   "lang": "Rust",
+   "present": 4,
+   "unsure": 1,
+   "verified": {
+    "right": [
+     "Python",
+     "Rust",
+     "CI/CD",
+     "Test"
+    ],
+    "wrong": []
+   },
+   "partial": {
+    "right": [],
+    "wrong": []
+   },
+   "missed": [],
    "fixed": []
   }
  ]

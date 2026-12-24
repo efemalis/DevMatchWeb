@@ -74,6 +74,14 @@ describe("hesapla kullanım", () => {
     expect(getDb().account).toBeUndefined();
   });
 
+  it("şifre değişince sunucunun verdiği yeni anahtarla sürer", async () => {
+    vi.stubGlobal("fetch", (url: string) => (url.endsWith("auth/change-password") ? answer(200, { token: "yeni-jeton" }) : answer(401)));
+    const change = actions.changePassword("eski", "yeni-sifre");
+    await refresh(); // Değişiklik sürerken giden okuma oturumu kapatmaz.
+    expect(await change).toBeNull();
+    expect(getAccount()?.token).toBe("yeni-jeton");
+  });
+
   it("sunum sırasında hesaba hiçbir şey yazmaz", async () => {
     actions.startTour();
     server.calls = [];

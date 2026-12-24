@@ -7,7 +7,7 @@ import { useT } from "../lib/prefs";
 
 const B = totals("B");
 const A = totals("A");
-/** Tek ondalık: 77'de 76, yuvarlanınca %99 gibi görünmesin. */
+/** Tek ondalık: 80'de 67 tam olarak okunsun. */
 const pct = (hit: number, total: number) => (hit / total) * 100;
 
 export default function AccuracyPage() {
@@ -49,7 +49,7 @@ export default function AccuracyPage() {
           <li>{t("dog.limit1")}</li>
           <li>{t("dog.limit2")}</li>
           <li>{t("dog.limit3")}</li>
-          <li>{t("dog.limit4", { n: B.partialWrong })}</li>
+          <li>{t("dog.limit4", { n: B.partialWrong, total: B.partial })}</li>
         </ul>
       </section>
 

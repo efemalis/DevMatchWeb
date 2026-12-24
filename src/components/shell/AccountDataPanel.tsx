@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { useT } from "../../lib/prefs";
-import { actions } from "../../lib/store";
+import { actions, TOO_MANY } from "../../lib/store";
 
 /** KVKK: verilerin dökümü ve hesabın kalıcı silinmesi. */
 export default function AccountDataPanel({ company }: { company: boolean }) {
@@ -16,7 +16,7 @@ export default function AccountDataPanel({ company }: { company: boolean }) {
     setRemove({ busy: true, error: "" });
     // Başarılıysa oturum kapanır ve bu pencere kalkar.
     const problem = await actions.deleteAccount(password);
-    if (problem !== null) setRemove({ busy: false, error: (lang === "tr" && problem) || t("dat.deleteFailed") });
+    if (problem !== null) setRemove({ busy: false, error: problem === TOO_MANY ? t("acc.tooMany") : (lang === "tr" && problem) || t("dat.deleteFailed") });
   };
   return (
     <>

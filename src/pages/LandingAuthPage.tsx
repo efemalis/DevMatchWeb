@@ -52,7 +52,7 @@ export default function LandingAuthPage() {
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [github, setGithub] = useState("");
-  const [serverError, setServerError] = useState<"acc.authOffline" | "acc.authFailed" | null>(null);
+  const [serverError, setServerError] = useState<"acc.authOffline" | "acc.authFailed" | "acc.tooMany" | null>(null);
 
   // Bot Koruması (Spinning Counter)
   const [securityCode, setSecurityCode] = useState<string>(() => generateRandomCode());
@@ -132,10 +132,10 @@ export default function LandingAuthPage() {
       if (status === 401) {
         setPasswordErrorText(t("acc.wrong"));
         passwordShakeRef.current?.trigger();
-      } else if (status === 400 && !isLogin) {
+      } else if (status === 409 && !isLogin) {
         setEmailErrorText(t("acc.exists"));
         emailShakeRef.current?.trigger();
-      } else setServerError(status === 0 ? "acc.authOffline" : "acc.authFailed");
+      } else setServerError(status === 0 ? "acc.authOffline" : status === 429 ? "acc.tooMany" : "acc.authFailed");
     }
   };
 

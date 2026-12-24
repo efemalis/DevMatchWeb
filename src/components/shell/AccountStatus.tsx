@@ -34,7 +34,7 @@ function Skeleton() {
   return (
     <main className="relative min-h-screen">
       <div aria-hidden="true" className="backdrop" />
-      <h1 role="status" className="sr-only">{t("acc.loading")}</h1>
+      <h1 className="sr-only"><span role="status">{t("acc.loading")}</span></h1>
       <div aria-hidden="true" className="fade [animation-delay:180ms]">
         <div className="glass fixed bottom-5 left-5 top-5 hidden w-[264px] flex-col rounded-[28px] p-7 lg:flex">
           <Logo />

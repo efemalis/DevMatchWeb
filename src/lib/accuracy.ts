@@ -27,6 +27,7 @@ export function totals(set: SetName) {
     right,
     verified: right + sum((r) => r.verified.wrong.length),
     found: present - sum((r) => r.missed.length),
+    partial: sum((r) => r.partial.right.length + r.partial.wrong.length),
     partialWrong: sum((r) => r.partial.wrong.length),
   };
 }

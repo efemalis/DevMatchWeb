@@ -1,7 +1,7 @@
 import AccountDataPanel from "./AccountDataPanel";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { useT } from "../../lib/prefs";
-import { actions, type Db } from "../../lib/store";
+import { actions, TOO_MANY, type Db } from "../../lib/store";
 
 type State = { kind: "idle" | "saving" | "saved" } | { kind: "error"; text: string };
 
@@ -52,7 +52,7 @@ export default function AccountForm({ account }: { account: NonNullable<Db["acco
     setChanged({ kind: "saving" });
     const failed = await actions.changePassword(pass.old, pass.next);
     if (failed === null) setPass({ old: "", next: "" });
-    setChanged(failed === null ? { kind: "saved" } : problem(failed, t("acc.passwordFailed")));
+    setChanged(failed === null ? { kind: "saved" } : failed === TOO_MANY ? { kind: "error", text: t("acc.tooMany") } : problem(failed, t("acc.passwordFailed")));
   };
 
   const text = (key: keyof typeof form, max: number, autoComplete: string) => (
