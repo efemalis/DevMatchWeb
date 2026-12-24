@@ -16,7 +16,7 @@ import { stateAt, TOUR_STEPS, type RealScan } from "./tour";
 export interface Db {
   version: 2;
   /** Yalnızca hesapla girildiğinde. */
-  account?: AccountInfo & { id: string; role: Role; email: string; githubCode?: string };
+  account?: AccountInfo & { id: string; role: Role; email: string; hasPassword?: boolean; githubLinked?: string | null };
   /** Hesapta: şirketin ilanlarına başvuranlar. Yoksa örnek adaylar kullanılır. */
   candidates?: Candidate[];
   jobs: Job[];
@@ -191,6 +191,14 @@ export function openAccount() {
   emit();
   void refresh().then(poll);
 }
+/** GitHub hesabı bağlanınca kayıtları yeniden getirir. */
+export async function refreshAccount(github: string) {
+  const account = getAccount();
+  if (account) setAccount({ ...account, github });
+  rev = "";
+  await refresh();
+}
+
 export function signOut() {
   setAccount(null);
   openAccount();
@@ -667,11 +675,15 @@ export const actions = {
     }
     return problem;
   },
-  /** Başarılıysa null döner. */
-  async verifyGitHub(): Promise<string | null> {
-    const account = getAccount();
-    const problem = await direct("POST", "web/github/verify", {});
-    if (problem === null && getAccount() === account) {
+  /** GitHub ile açılmış hesaba e-posta ve şifre ekler. */
+  async setPassword(email: string, password: string): Promise<string | null> {
+    rekeying = true;
+    const problem = await direct<{ token: string }>("POST", "auth/set-password", { email, password }, (data) => {
+      const account = getAccount();
+      if (account && data?.token) setAccount({ ...account, token: data.token });
+    });
+    rekeying = false;
+    if (problem === null) {
       rev = "";
       await refresh();
     }

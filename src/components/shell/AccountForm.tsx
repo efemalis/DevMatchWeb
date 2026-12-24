@@ -28,8 +28,10 @@ function Submit({ state, disabled, label }: { state: State; disabled: boolean; l
 export default function AccountForm({ account }: { account: NonNullable<Db["account"]> }) {
   const { t, lang } = useT();
   const company = account.role === "company";
+  const noPassword = account.hasPassword === false;
   const [form, setForm] = useState({ name: account.name, title: account.title, location: account.location, github: account.github });
   const [saved, setSaved] = useState<State>({ kind: "idle" });
+  const [mail, setMail] = useState("");
   const [pass, setPass] = useState({ old: "", next: "" });
   const [changed, setChanged] = useState<State>({ kind: "idle" });
   const dirty = (Object.keys(form) as (keyof typeof form)[]).some((k) => form[k].trim() !== account[k]);
@@ -45,6 +47,14 @@ export default function AccountForm({ account }: { account: NonNullable<Db["acco
     const failed = await actions.updateAccount(next);
     if (failed === null) setForm(next);
     setSaved(failed === null ? { kind: "saved" } : problem(failed, t("acc.saveFailed")));
+  };
+  const addPassword = async (e: FormEvent) => {
+    e.preventDefault();
+    if (pass.next.length < 6) return setChanged({ kind: "error", text: t("au.errPassword") });
+    setChanged({ kind: "saving" });
+    const failed = await actions.setPassword(mail.trim(), pass.next);
+    if (failed === null) setPass({ old: "", next: "" });
+    setChanged(failed === null ? { kind: "saved" } : problem(failed, t("acc.saveFailed")));
   };
   const changePassword = async (e: FormEvent) => {
     e.preventDefault();
@@ -88,13 +98,23 @@ export default function AccountForm({ account }: { account: NonNullable<Db["acco
           <Field label={t(company ? "au.companyName" : "acc.fullName")}>{text("name", 120, company ? "organization" : "name")}</Field>
           {!company && <Field label={t("acc.headline")}>{text("title", 160, "organization-title")}</Field>}
           <Field label={t("jf.location")}>{text("location", 160, "address-level1")}</Field>
-          {!company && <Field label={t("au.githubName")}>{text("github", 39, "off")}</Field>}
+          {!company && !account.githubLinked && <Field label={t("au.githubName")}>{text("github", 39, "off")}</Field>}
         </div>
-        <p className="text-[13px] leading-relaxed text-muted">{account.email} · {t(company ? "acc.nameHintCompany" : "acc.nameHintDev")}</p>
+        <p className="text-[13px] leading-relaxed text-muted">{account.email && `${account.email} · `}{account.githubLinked && `${t("gh.linkedName", { user: account.githubLinked })} `}{t(company ? "acc.nameHintCompany" : "acc.nameHintDev")}</p>
         <Submit state={saved} disabled={!dirty} label={t("jf.save")} />
       </form>
       <hr className="hairline" />
-      <form onSubmit={changePassword} className="space-y-5">
+      {noPassword ? <form onSubmit={addPassword} className="space-y-5">
+        <div>
+          <h3 className="text-[15px] font-semibold text-fg">{t("gh.setTitle")}</h3>
+          <p className="mt-1.5 text-[13px] leading-relaxed text-muted">{t("gh.setHint")}</p>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label={t("au.email")}><input type="email" value={mail} maxLength={254} autoComplete="email" onChange={(e) => setMail(e.target.value)} className="field block" /></Field>
+          <Field label={t("acc.new")}>{secret("next", "new-password")}</Field>
+        </div>
+        <Submit state={changed} disabled={!mail.trim() || !pass.next} label={t("jf.save")} />
+      </form> : <form onSubmit={changePassword} className="space-y-5">
         <input type="text" name="username" autoComplete="username" value={account.email} readOnly hidden />
         <h3 className="text-[15px] font-semibold text-fg">{t("acc.passwordTitle")}</h3>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -102,9 +122,9 @@ export default function AccountForm({ account }: { account: NonNullable<Db["acco
           <Field label={t("acc.new")}>{secret("next", "new-password")}</Field>
         </div>
         <Submit state={changed} disabled={!pass.old || !pass.next} label={t("acc.changePassword")} />
-      </form>
+      </form>}
       <hr className="hairline" />
-      <AccountDataPanel company={company} />
+      <AccountDataPanel company={company} noPassword={noPassword} />
     </div>
   );
 }

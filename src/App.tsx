@@ -6,6 +6,7 @@ import BoardPage from "./pages/BoardPage";
 import CalendarPage from "./pages/CalendarPage";
 import CandidatePage from "./pages/CandidatePage";
 import CandidatesPage from "./pages/CandidatesPage";
+import GitHubReturnPage from "./pages/GitHubReturnPage";
 import JobPage from "./pages/JobPage";
 import JobsPage from "./pages/JobsPage";
 import LandingAuthPage from "./pages/LandingAuthPage";
@@ -25,6 +26,7 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<LandingAuthPage />} />
+        <Route path="/github" element={<GitHubReturnPage />} />
         <Route path="/dogruluk" element={<AccuracyPage />} />
         <Route path="/gizlilik" element={<PrivacyPage />} />
         <Route path="/p/:id" element={<PublicProfilePage />} />

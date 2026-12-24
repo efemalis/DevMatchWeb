@@ -79,7 +79,7 @@ function Cv({ job, me }: { job: Job; me: Candidate }) {
       <section className="glass no-print mb-5 rounded-[30px] p-6 sm:p-8">
         {me.verified === false && (
           <p className="mb-6 text-sm leading-relaxed text-fg">
-            {t("tcv.verify")} <Link to="/kanitlarim#dogrula" className="underline underline-offset-4">{t("own.verify")}</Link>
+            {t("tcv.verify")} <Link to="/kanitlarim#dogrula" className="underline underline-offset-4">{t("own.connect")}</Link>
           </p>
         )}
         <h2 className="text-lg font-semibold text-fg">{t("tcv.edit")}</h2>

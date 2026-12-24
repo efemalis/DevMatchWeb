@@ -25,7 +25,7 @@ dotnet run
 - Bu ilanlardan uyumu %70 ve üzeri olanlar bildirim olarak düşer, "Başvurdum" denilenler Başvurular sayfasında izlenir. Piyasa sayfası en çok aranan teknolojileri, ilan sayfasındaki CV ise yalnızca kodda kanıtlananları gösterir.
 - Geliştirici Kanıtlarım sayfasından izin verirse, başvurmadığı şirketler de onu Yetenek ara sayfasında bulup görüşmeye çağırabilir. İzin kapalı başlar ve doğrulanmış GitHub hesabı ister.
 - API ilk açılışta eksik tabloları veritabanına kendisi ekler.
-- Daha çok tarama için `DevMatch.Api/appsettings.Local.json` dosyasına `{"GitHub":{"Token":"..."}}` yazılır. Bu dosya git'e girmez. Yalnızca herkese açık repoları okuyabilen, ek yetkisi olmayan bir anahtar yeterlidir.
+- GitHub ile giriş ve hesap bağlama için [GitHub'da bir OAuth uygulaması](https://github.com/settings/applications/new) açılır (Homepage `http://localhost:5173`, callback `http://localhost:5173/github`). Kimliği git'e girmeyen `DevMatch.Api/appsettings.Local.json` dosyasına yazılır: `{"GitHub":{"ClientId":"...","ClientSecret":"..."}}`. Hiçbir izin istenmez. Aynı kimlik tarama sınırını da saatte 60 istekten 5000'e çıkarır. Site başka bir adresteyse `GitHub:CallbackUrl` de verilir.
 
 | Komut | Ne yapar |
 | --- | --- |

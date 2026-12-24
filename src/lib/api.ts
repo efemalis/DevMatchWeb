@@ -48,15 +48,16 @@ export async function request<T>(method: string, path: string, body?: unknown, t
   return data;
 }
 
-interface AuthResponse {
+export interface AuthResponse {
   token: string;
   user: { id: string; fullName: string; role: "Company" | "Developer"; gitHubUsername: string | null };
 }
 
-async function auth(path: "login" | "register", body: unknown): Promise<Account> {
-  const { token, user } = (await request<AuthResponse>("POST", `auth/${path}`, body))!;
-  return { token, id: user.id, name: user.fullName, role: user.role === "Company" ? "company" : "candidate", github: user.gitHubUsername ?? "" };
-}
+export const accountOf = ({ token, user }: AuthResponse): Account => ({
+  token, id: user.id, name: user.fullName, role: user.role === "Company" ? "company" : "candidate", github: user.gitHubUsername ?? "",
+});
+
+const auth = async (path: "login" | "register", body: unknown) => accountOf((await request<AuthResponse>("POST", `auth/${path}`, body))!);
 
 export const login = (email: string, password: string) => auth("login", { email, password });
 

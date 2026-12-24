@@ -14,8 +14,10 @@ import {
 import LandingTour from "../components/shell/LandingTour";
 import { useTour } from "../components/shell/TourBar";
 import { InfoLinks } from "../components/ui/PlainPage";
+import GitHubMark from "../components/ui/GitHubMark";
 import Logo from "../components/ui/Logo";
 import { ApiError, login, register } from "../lib/api";
+import { startGitHub } from "../lib/githubLogin";
 import { pointerLight } from "../lib/pointerLight";
 import { setPrefs, useT } from "../lib/prefs";
 import { homeOf, setAccount, setRole as openSession, useRole } from "../lib/session";
@@ -66,6 +68,8 @@ export default function LandingAuthPage() {
   const passwordShakeRef = useRef<InputShakeHandle>(null);
   const captchaShakeRef = useRef<InputShakeHandle>(null);
 
+  const [githubBusy, setGithubBusy] = useState(false);
+  const [githubError, setGithubError] = useState("");
   const [authStatus, setAuthStatus] = useState<"idle" | "verifying" | "success">("idle");
 
   const refreshSecurityCode = () => {
@@ -136,6 +140,19 @@ export default function LandingAuthPage() {
         setEmailErrorText(t("acc.exists"));
         emailShakeRef.current?.trigger();
       } else setServerError(status === 0 ? "acc.authOffline" : status === 429 ? "acc.tooMany" : "acc.authFailed");
+    }
+  };
+
+  const withGitHub = async () => {
+    setGithubError("");
+    setGithubBusy(true);
+    try {
+      await startGitHub(isLogin ? "login" : "register");
+    } catch (error) {
+      // Sunucunun açıklaması yalnızca Türkçedir.
+      const known = error instanceof ApiError ? error : null;
+      setGithubError(known?.status === 0 ? t("acc.authOffline") : (lang === "tr" && known?.message) || t("gh.failed"));
+      setGithubBusy(false);
     }
   };
 
@@ -306,6 +323,15 @@ export default function LandingAuthPage() {
               <hr className="hairline flex-1" />
             </div>
 
+            {role === "candidate" && (
+              <>
+                <button type="button" onClick={withGitHub} disabled={githubBusy || authStatus !== "idle"} className="btn btn-ghost mb-2.5 h-12 w-full text-sm">
+                  <GitHubMark />
+                  {t(githubBusy ? "gh.opening" : isLogin ? "gh.login" : "gh.register")}
+                </button>
+                {githubError && <p role="alert" className="pb-3 text-center text-[13px] leading-relaxed text-(--danger)">{githubError}</p>}
+              </>
+            )}
             <button type="button" onClick={enterSample} disabled={authStatus !== "idle"} className="btn btn-ghost h-12 w-full text-sm">
               <Compass className="h-4 w-4" />
               {t("acc.sample")}

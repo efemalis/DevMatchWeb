@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import BadgePanel from "../components/evidence/BadgePanel";
 import { DisputeAction, DisputeList } from "../components/evidence/Disputes";
 import EvidenceExplorer from "../components/evidence/EvidenceExplorer";
-import { OwnerBadge, VerifyOwner } from "../components/evidence/GitHubOwner";
+import { ConnectGitHub, OwnerBadge } from "../components/evidence/GitHubOwner";
 import ScanForm from "../components/evidence/ScanForm";
 import ScanProgress from "../components/evidence/ScanProgress";
 import SkillTimeline from "../components/evidence/SkillTimeline";
@@ -48,7 +48,7 @@ export default function MyEvidencePage() {
     return (
       <>
         <PageHead title={t("me.title")} />
-        <div className="mt-8"><ScanForm initial={scan?.live ? scan.github : ""} onCancel={scan ? () => setAgain(false) : undefined} /></div>
+        <div className="mt-8"><ScanForm initial={db.account?.githubLinked || (scan?.live ? scan.github : "")} onCancel={scan ? () => setAgain(false) : undefined} /></div>
       </>
     );
   }
@@ -79,7 +79,7 @@ export default function MyEvidencePage() {
         </p>
       )}
       <OwnerBadge candidate={me} className="mt-3" />
-      {locked && db.account?.githubCode && <VerifyOwner user={me.github} code={db.account.githubCode} />}
+      {locked && db.account && <ConnectGitHub user={me.github} linked={db.account.githubLinked} onScan={() => setAgain(true)} />}
       <div className="mt-8"><EvidenceExplorer key={live?.at ?? 0} candidate={me} claimId={params.get("iddia") ?? undefined} action={db.account && live ? (c) => <DisputeAction key={c.id} claim={c} /> : undefined} /></div>
       {db.account && live && <DisputeList candidate={me} own />}
       <section className="glass mt-5 rounded-[30px] p-6 sm:p-8"><SkillTimeline candidate={me} /></section>
