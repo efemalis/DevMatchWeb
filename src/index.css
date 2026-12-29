@@ -329,12 +329,12 @@ input[type="range"].slider::-webkit-slider-thumb {
 }
 input[type="range"].slider::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: var(--solid); box-shadow: 0 0 0 5px rgb(var(--tint) / 0.13); }
 
-/* Çok yavaş dönen yelpaze. Görsel kendi merkezinden daireye kırpılır; tek katman olduğu için yalnızca ekran kartı döndürür. */
+/* Sakin ama gözle görülür dönen yelpaze. Görsel kendi merkezinden daireye kırpılır; tek katman olduğu için yalnızca ekran kartı döndürür. */
 .fan {
   aspect-ratio: 1;
   background: var(--art) 91.2% 100% / 173.9% auto no-repeat;
   mask-image: radial-gradient(closest-side, #000 60%, transparent 98%);
-  animation: turn 180s linear infinite;
+  animation: turn 40s linear infinite;
   will-change: transform;
 }
 
