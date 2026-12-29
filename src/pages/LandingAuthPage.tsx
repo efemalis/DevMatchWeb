@@ -12,13 +12,14 @@ import {
   type InputShakeHandle,
 } from "../components/TransitionsUI";
 import LandingTour from "../components/shell/LandingTour";
+import ProofExample from "../components/shell/ProofExample";
 import { useTour } from "../components/shell/TourBar";
 import { InfoLinks } from "../components/ui/PlainPage";
 import GitHubMark from "../components/ui/GitHubMark";
 import Logo from "../components/ui/Logo";
 import { ApiError, login, register } from "../lib/api";
 import { startGitHub } from "../lib/githubLogin";
-import { pointerLight } from "../lib/pointerLight";
+import { frostLight } from "../lib/pointerLight";
 import { setPrefs, useT } from "../lib/prefs";
 import { homeOf, setAccount, setRole as openSession, useRole } from "../lib/session";
 import { openAccount, useDb } from "../lib/store";
@@ -203,17 +204,16 @@ export default function LandingAuthPage() {
         </nav>
       </header>
 
-      <section id="auth" className="relative flex flex-col items-center px-4 pb-28">
+      <section id="auth" {...frostLight} className="relative flex flex-col items-center px-4 pb-28">
         <p
           aria-hidden="true"
-          className="metal pointer-events-none select-none whitespace-nowrap px-4 pb-[0.12em] pt-[0.16em] text-center text-[18vw] font-medium leading-none tracking-[-0.05em] sm:text-[16vw] xl:text-[230px]"
+          className="metal enter-title pointer-events-none select-none whitespace-nowrap px-4 pb-[0.12em] pt-[0.16em] text-center text-[18vw] font-medium leading-none tracking-[-0.05em] sm:text-[16vw] xl:text-[230px]"
         >
           {t(isLogin ? "au.bigLogin" : "au.bigRegister")}
         </p>
 
         <div
-          {...pointerLight}
-          className="glass glass-frost rise z-10 mt-1 w-full max-w-[420px] rounded-[36px] p-7 sm:-mt-[6vw] sm:p-8 sm:pt-[7vw] xl:-mt-[92px] xl:pt-[86px]"
+          className="glass glass-frost enter-card z-10 mt-1 w-full max-w-[420px] rounded-[36px] p-7 sm:-mt-[6vw] sm:p-8 sm:pt-[7vw] xl:-mt-[92px] xl:pt-[86px]"
         >
           <h1 className="text-center text-[26px] font-semibold tracking-tight text-fg">
             {t(isLogin ? "au.welcome" : "au.create")}
@@ -350,9 +350,11 @@ export default function LandingAuthPage() {
             )}
           </div>
         </div>
+
+        <ProofExample className="enter-side z-10 mt-5 w-full max-w-[420px] xl:absolute xl:left-[calc(50%+238px)] xl:top-[372px] xl:mt-0 xl:w-[340px]" />
       </section>
 
-      <div className="relative -mt-16 flex justify-center px-4 pb-16">
+      <div className="relative z-10 -mt-16 flex justify-center px-4 pb-16">
         <button type="button" onClick={tour.start} className="btn btn-ghost h-11">
           <Play className="h-4 w-4" />
           {t("tour.watch")}
@@ -362,7 +364,7 @@ export default function LandingAuthPage() {
       <section id="mimari" className="relative mx-auto max-w-6xl px-4 pb-28 pt-16 sm:px-8">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-40 right-[-22vw] aspect-[8/5] w-[1250px] bg-(image:--art) bg-cover [mask-image:radial-gradient(closest-side,#000_62%,transparent)]"
+          className="fan pointer-events-none absolute -top-[210px] right-[-24vw] w-[940px]"
         />
         <LandingTour />
         <InfoLinks className="relative mt-20 justify-center" />

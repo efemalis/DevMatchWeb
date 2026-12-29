@@ -162,6 +162,24 @@ main:focus-visible {
     inset 0 0 60px var(--glass-inner),
     var(--glass-shade);
 }
+/* Kenarda imleci izleyen daha geniş ışık ve dışına taşan yumuşak parıltı */
+.glass-frost::before {
+  background:
+    radial-gradient(340px circle at var(--mx, 50%) var(--my, -400px), var(--edge-pointer), transparent 72%),
+    linear-gradient(150deg, var(--edge-strong), var(--edge-soft) 32%, var(--edge-soft) 68%, color-mix(in srgb, var(--edge-strong) 55%, transparent));
+}
+.glass-frost::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  padding: 7px;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0.3;
+  background: radial-gradient(240px circle at var(--mx, 50%) var(--my, -400px), var(--edge-pointer), transparent 70%);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
 @supports not (backdrop-filter: blur(1px)) {
   .glass, .glass-frost { background: var(--glass-flat); }
 }
@@ -315,6 +333,15 @@ input[type="range"].slider::-webkit-slider-thumb {
 }
 input[type="range"].slider::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: var(--solid); box-shadow: 0 0 0 5px rgb(var(--tint) / 0.13); }
 
+/* Çok yavaş dönen yelpaze. Görsel kendi merkezinden daireye kırpılır; tek katman olduğu için yalnızca ekran kartı döndürür. */
+.fan {
+  aspect-ratio: 1;
+  background: var(--art) 91.2% 100% / 173.9% auto no-repeat;
+  mask-image: radial-gradient(closest-side, #000 60%, transparent 98%);
+  animation: turn 180s linear infinite;
+  will-change: transform;
+}
+
 /* Sayfa arkası: ışık alan form ve üstündeki sakinleştirici perde */
 .backdrop { position: fixed; inset: 0; background: var(--veil), var(--art) 72% 50% / cover, var(--ink); }
 
@@ -343,12 +370,19 @@ input[type="range"].slider::-moz-range-thumb { width: 14px; height: 14px; border
 
 @keyframes rise { from { opacity: 0; transform: translateY(14px) scale(0.985); } }
 @keyframes sweep { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@keyframes turn { to { transform: rotate(360deg); } }
+@keyframes settle { from { opacity: 0; transform: translateY(56px) scale(0.965); } }
+@keyframes appear { from { opacity: 0; transform: translateY(26px) scale(1.03); } }
 @keyframes fade { from { opacity: 0; } }
 .rise { animation: rise 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+/* Giriş ekranı: önce başlık, sonra kart, en son yanındaki örnek */
+.enter-title { animation: appear 700ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.enter-card { animation: settle 800ms cubic-bezier(0.22, 1, 0.36, 1) 180ms backwards; }
+.enter-side { animation: settle 800ms cubic-bezier(0.22, 1, 0.36, 1) 380ms backwards; }
 .fade { animation: fade 200ms ease-out backwards; }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
+  *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-duration: 1ms !important; }
 }
 
 /* PDF çıktısı: seçili temadan bağımsız olarak açık zeminde, camsız basılır. */
