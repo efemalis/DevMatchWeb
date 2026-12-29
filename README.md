@@ -73,3 +73,7 @@ dotnet run
 - CV dosyası tarayıcıda okunur ve gönderilmez. Hesapla taramada yalnızca CV'den çıkarılan teknoloji iddiaları sunucuya gider. Resim olarak taranmış PDF'ler okunamaz.
 
 React, TypeScript, Vite ve Tailwind CSS ile geliştirildi.
+
+## Yayın
+
+`npm run build -- --mode hosted` siteyi API ile aynı adresten çalışacak biçimde derler. `dist` içeriği, `dotnet publish -c Release` çıktısındaki `wwwroot` klasörüne konur. Sunucuda `appsettings.Local.json` içine `Hosted: true`, `ConnectionStrings:DefaultConnection`, `Jwt:Key` ve GitHub ile giriş için `GitHub:ClientId`, `GitHub:ClientSecret`, `GitHub:CallbackUrl` yazılır.
