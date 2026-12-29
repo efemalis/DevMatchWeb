@@ -25,7 +25,7 @@ export default function LandingTour() {
   return (
     <>
       <div {...pointerLight} className="glass rounded-[36px] p-7 sm:p-12">
-        <h2 className="max-w-2xl text-3xl font-medium leading-[1.12] tracking-[-0.03em] text-fg sm:text-5xl">{t("ld.headline")}</h2>
+        <h2 className="max-w-2xl text-3xl font-semibold leading-[1.12] tracking-[-0.03em] text-title sm:text-5xl">{t("ld.headline")}</h2>
         <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-soft">{t("ld.body")}</p>
         <hr className="hairline my-10" />
         <ol className="grid gap-x-12 gap-y-10 md:grid-cols-3">
@@ -45,7 +45,7 @@ export default function LandingTour() {
           className="pointer-events-none absolute -left-[34vw] top-24 aspect-[8/5] w-[1350px] -scale-x-100 bg-(image:--art) bg-cover [mask-image:radial-gradient(closest-side,#000_55%,transparent)]"
         />
         <div className="relative">
-          <h2 className="max-w-2xl text-3xl font-medium leading-[1.12] tracking-[-0.03em] text-fg sm:text-5xl">{t("ld.try")}</h2>
+          <h2 className="max-w-2xl text-3xl font-semibold leading-[1.12] tracking-[-0.03em] text-title sm:text-5xl">{t("ld.try")}</h2>
           <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-soft">{t("ld.tryd", { name: candidate.name, job: job.title })}</p>
           <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-[300px_1fr]">
             <ScoreWell label={t("cand.match")} score={matchJob(candidate, job).score} />

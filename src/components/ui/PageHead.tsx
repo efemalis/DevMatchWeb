@@ -8,7 +8,7 @@ export default function PageHead({ title, subtitle, children }: { title: string;
   return (
     <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-5">
       <div className="min-w-0">
-        <h1 className="text-[34px] font-semibold leading-tight tracking-[-0.03em] text-fg sm:text-[44px]">{title}</h1>
+        <h1 className="text-[34px] font-semibold leading-tight tracking-[-0.03em] text-title sm:text-[44px]">{title}</h1>
         {subtitle && <p className="mt-1.5 text-sm text-soft">{subtitle}</p>}
       </div>
       {children && <div className="flex w-full items-center gap-2 sm:w-auto">{children}</div>}
@@ -19,7 +19,7 @@ export default function PageHead({ title, subtitle, children }: { title: string;
 export function Empty({ title, hint, children }: { title: string; hint?: string; children?: ReactNode }) {
   return (
     <div className="glass rise rounded-[30px] px-6 py-20 text-center">
-      <h2 className="text-lg font-semibold text-fg">{title}</h2>
+      <h2 className="text-lg font-semibold text-title">{title}</h2>
       {hint && <p className="mx-auto mt-1.5 max-w-md text-sm text-muted">{hint}</p>}
       {children && <div className="mt-6 flex justify-center">{children}</div>}
     </div>
@@ -59,7 +59,7 @@ export function Section({ title, aside, children }: { title: string; aside?: Rea
   return (
     <section>
       <div className="mb-4 flex items-baseline justify-between gap-4">
-        <h2 className="text-[15px] font-semibold text-fg">{title}</h2>
+        <h2 className="text-[15px] font-semibold text-title">{title}</h2>
         {aside && <span className="text-[13px] text-muted">{aside}</span>}
       </div>
       {children}

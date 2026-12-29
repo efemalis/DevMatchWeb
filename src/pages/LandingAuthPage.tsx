@@ -12,7 +12,7 @@ import {
   type InputShakeHandle,
 } from "../components/TransitionsUI";
 import LandingTour from "../components/shell/LandingTour";
-import ProofExample from "../components/shell/ProofExample";
+import GlassSpheres from "../components/shell/GlassSpheres";
 import { useTour } from "../components/shell/TourBar";
 import { InfoLinks } from "../components/ui/PlainPage";
 import GitHubMark from "../components/ui/GitHubMark";
@@ -184,11 +184,6 @@ export default function LandingAuthPage() {
 
   return (
     <main className="relative min-h-screen overflow-x-clip bg-ink">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-screen overflow-hidden">
-        <div className="beam left-[78%]" />
-        <div className="beam left-[94%] !w-[190px] opacity-80" />
-      </div>
-
       <header className="relative z-10 mx-auto flex max-w-6xl items-center justify-between px-5 py-6 sm:px-8">
         <Logo />
         <nav className="flex items-center gap-2">
@@ -207,15 +202,15 @@ export default function LandingAuthPage() {
       <section id="auth" {...frostLight} className="relative flex flex-col items-center px-4 pb-28">
         <p
           aria-hidden="true"
-          className="metal enter-title pointer-events-none select-none whitespace-nowrap px-4 pb-[0.12em] pt-[0.16em] text-center text-[18vw] font-medium leading-none tracking-[-0.05em] sm:text-[16vw] xl:text-[230px]"
+          className="metal enter-title pointer-events-none select-none whitespace-nowrap px-4 pb-[0.12em] pt-[0.16em] text-center text-[15vw] font-semibold leading-none tracking-[-0.035em] sm:text-[13.5vw] xl:text-[188px]"
         >
           {t(isLogin ? "au.bigLogin" : "au.bigRegister")}
         </p>
 
-        <div
-          className="glass glass-frost enter-card z-10 mt-1 w-full max-w-[420px] rounded-[36px] p-7 sm:-mt-[6vw] sm:p-8 sm:pt-[7vw] xl:-mt-[92px] xl:pt-[86px]"
-        >
-          <h1 className="text-center text-[26px] font-semibold tracking-tight text-fg">
+        <div className="relative mt-1 w-full max-w-[420px] sm:-mt-[5vw] xl:-mt-[76px]">
+        <GlassSpheres />
+        <div className="glass glass-frost enter-card rounded-[36px] p-7 sm:p-8 sm:pt-[6vw] xl:pt-[74px]">
+          <h1 className="text-center text-[26px] font-semibold tracking-tight text-title">
             {t(isLogin ? "au.welcome" : "au.create")}
           </h1>
           <p className="mt-1.5 text-center text-sm text-soft">
@@ -350,8 +345,7 @@ export default function LandingAuthPage() {
             )}
           </div>
         </div>
-
-        <ProofExample className="enter-side z-10 mt-5 w-full max-w-[420px] xl:absolute xl:left-[calc(50%+238px)] xl:top-[372px] xl:mt-0 xl:w-[340px]" />
+        </div>
       </section>
 
       <div className="relative z-10 -mt-16 flex justify-center px-4 pb-16">

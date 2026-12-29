@@ -23,7 +23,7 @@ export default function PlainPage({ title, lead, children }: { title: string; le
           </button>
         </header>
         <main className="mt-12">
-          <h1 className="text-[34px] font-semibold leading-tight tracking-[-0.03em] text-fg sm:text-5xl">{title}</h1>
+          <h1 className="text-[34px] font-semibold leading-tight tracking-[-0.03em] text-title sm:text-5xl">{title}</h1>
           <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-soft">{lead}</p>
           {children}
         </main>

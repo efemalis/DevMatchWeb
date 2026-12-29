@@ -1,11 +1,15 @@
 @import "tailwindcss";
-@import "@fontsource-variable/figtree";
+@import "@fontsource/poppins/300.css";
+@import "@fontsource/poppins/400.css";
+@import "@fontsource/poppins/500.css";
+@import "@fontsource/poppins/600.css";
 
 @theme {
-  --font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Poppins", ui-sans-serif, system-ui, sans-serif;
   --color-ink: var(--ink);
   --color-fg: var(--fg);
   --color-soft: var(--soft);
+  --color-title: var(--title);
   --color-muted: var(--muted);
   --color-faint: var(--faint);
   --color-tint: rgb(var(--tint));
@@ -14,51 +18,53 @@
 /* Renkler yalnızca burada tanımlanır; iki tema aynı adları doldurur. */
 :root {
   color-scheme: dark;
-  --ink: #060709;
-  --fg: #f7f9fd;
-  --soft: #ccd1db;
-  --muted: #a2a8b4;
-  --faint: #878d9a;
-  --tint: 226 235 252;
-  --solid: #f6f8fc;
-  --on-solid: #0a0c10;
-  --glow: rgba(226, 236, 255, 0.2);
-  --glass-body: rgba(12, 14, 18, 0.2);
-  --glass-deep: rgba(11, 13, 17, 0.62);
-  --glass-frost: rgba(13, 15, 20, 0.3);
-  --glass-flat: #14171c;
-  --glass-light: 1.35;
+  --ink: #101010;
+  --fg: #f4f2f0;
+  --soft: #c9c4c1;
+  --muted: #a5a09d;
+  --faint: #8c8784;
+  --tint: 242 238 234;
+  --solid: #f4f2f0;
+  --on-solid: #121110;
+  --glow: rgba(244, 240, 236, 0.16);
+  --glass-body: rgba(20, 20, 18, 0.34);
+  --glass-deep: rgba(20, 20, 18, 0.7);
+  --glass-frost: rgba(19, 19, 17, 0.36);
+  --glass-flat: #1a1a18;
+  --glass-light: 1.12;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .6 0 0 0 0 .6 0 0 0 0 .6 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.13'/%3E%3C/svg%3E");
   --glass-shade: 0 30px 70px -30px rgba(0, 0, 0, 0.85);
-  --glass-sheen: linear-gradient(155deg, rgb(var(--tint) / 0.11), rgb(var(--tint) / 0.03) 42%, rgb(var(--tint) / 0.055));
-  --glass-inner: rgb(var(--tint) / 0.05);
-  --edge-strong: rgba(236, 242, 255, 0.55);
-  --edge-soft: rgba(236, 242, 255, 0.07);
+  --glass-sheen: linear-gradient(155deg, rgb(var(--tint) / 0.055), rgb(var(--tint) / 0.015) 42%, rgb(var(--tint) / 0.03));
+  --glass-inner: rgb(var(--tint) / 0.025);
+  --edge-strong: rgba(214, 220, 240, 0.5);
+  --edge-soft: rgba(226, 226, 232, 0.09);
   --edge-pointer: rgba(240, 245, 255, 0.75);
-  --well: rgba(5, 6, 9, 0.72);
-  --code: rgba(4, 5, 8, 0.55);
+  --well: rgba(9, 9, 8, 0.6);
+  --code: rgba(8, 8, 7, 0.55);
   --scrim: rgba(0, 0, 0, 0.65);
-  --veil: linear-gradient(100deg, rgba(6, 7, 9, 0.92) 18%, rgba(6, 7, 9, 0.62) 48%, rgba(6, 7, 9, 0.3));
-  --metal: linear-gradient(105deg, #f4f6fb 8%, #aab2c0 48%, #3c424d 96%);
-  --beam: 222 231 250;
+  --veil: linear-gradient(100deg, rgba(16, 16, 16, 0.93) 18%, rgba(16, 16, 16, 0.66) 48%, rgba(16, 16, 16, 0.36));
+  --title: #c5c0bd;
   --art: url("./assets/folds.webp");
+  --sphere-a: url("./assets/sphere-a.webp");
+  --sphere-b: url("./assets/sphere-b.webp");
   --tone-strong: #a9e8c8;
   --tone-mid: #efd6a0;
   --tone-low: #e8aeb0;
   --danger: #f0a3a6;
   --st-verified: #2fae7a;
   --st-partial: #c98f2b;
-  --st-missing: #6d7380;
+  --st-missing: #767270;
   --st-unverifiable: #6a93f5;
 }
 :root[data-theme="light"] {
   color-scheme: light;
-  --ink: #e9ecf2;
-  --fg: #10131a;
-  --soft: #343b49;
-  --muted: #525b6c;
-  --faint: #636c7e;
-  --tint: 26 38 68;
-  --solid: #12151d;
+  --ink: #eae8e6;
+  --fg: #161514;
+  --soft: #3f3b39;
+  --muted: #5b5653;
+  --faint: #6b6663;
+  --tint: 52 46 42;
+  --solid: #171615;
   --on-solid: #ffffff;
   --glow: rgba(20, 30, 60, 0.16);
   --glass-body: rgba(255, 255, 255, 0.42);
@@ -66,19 +72,20 @@
   --glass-inner: rgba(255, 255, 255, 0.55);
   --glass-deep: rgba(250, 251, 254, 0.86);
   --glass-frost: rgba(255, 255, 255, 0.34);
-  --glass-flat: #f7f8fb;
+  --glass-flat: #f8f7f6;
   --glass-light: 1.04;
   --glass-shade: 0 1px 2px rgba(30, 42, 74, 0.05), 0 32px 64px -30px rgba(30, 42, 74, 0.38);
   --edge-strong: #ffffff;
-  --edge-soft: rgba(26, 38, 68, 0.1);
+  --edge-soft: rgba(52, 46, 42, 0.11);
   --edge-pointer: #ffffff;
   --well: rgba(255, 255, 255, 0.62);
   --code: rgba(255, 255, 255, 0.6);
   --scrim: rgba(40, 48, 66, 0.42);
-  --veil: linear-gradient(100deg, rgba(233, 236, 242, 0.9) 18%, rgba(233, 236, 242, 0.55) 48%, rgba(233, 236, 242, 0.2));
-  --metal: linear-gradient(105deg, #1a1f2a 8%, #6f7a8f 52%, #c3cad8 96%);
-  --beam: 255 255 255;
+  --veil: linear-gradient(100deg, rgba(234, 232, 230, 0.9) 18%, rgba(234, 232, 230, 0.55) 48%, rgba(234, 232, 230, 0.2));
+  --title: #57514d;
   --art: url("./assets/folds-light.webp");
+  --sphere-a: url("./assets/sphere-light.webp");
+  --sphere-b: url("./assets/sphere-light.webp");
   --tone-strong: #157a50;
   --tone-mid: #96650f;
   --tone-low: #b0434a;
@@ -93,6 +100,7 @@ body {
   background: var(--color-ink);
   color: var(--fg);
   font-family: var(--font-sans);
+  letter-spacing: -0.012em;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -124,9 +132,10 @@ main:focus-visible {
   position: relative;
   isolation: isolate;
   background:
+    var(--grain),
     var(--glass-sheen),
     var(--glass-body);
-  backdrop-filter: blur(18px) brightness(var(--glass-light));
+  backdrop-filter: blur(22px) brightness(var(--glass-light));
   box-shadow:
     inset 0 0 44px var(--glass-inner),
     var(--glass-shade);
@@ -153,12 +162,12 @@ main:focus-visible {
 /* Giriş kartı: arkasındaki dev yazıyı renge çeviren kalın buzlu cam. */
 .glass-frost {
   background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .6 0 0 0 0 .6 0 0 0 0 .6 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.13'/%3E%3C/svg%3E"),
-    linear-gradient(165deg, rgb(var(--tint) / 0.12), rgb(var(--tint) / 0.03) 38%, rgb(var(--tint) / 0.07)),
+    var(--grain),
+    linear-gradient(165deg, rgb(var(--tint) / 0.05), rgb(var(--tint) / 0.01) 40%, rgb(var(--tint) / 0.03)),
     var(--glass-frost);
-  backdrop-filter: blur(13px) saturate(1.6) brightness(1.12);
+  backdrop-filter: blur(20px) saturate(1.35) brightness(1.1);
   box-shadow:
-    inset 0 1px 0 rgb(var(--tint) / 0.18),
+    inset 0 1px 0 rgb(var(--tint) / 0.1),
     inset 0 0 60px var(--glass-inner),
     var(--glass-shade);
 }
@@ -295,24 +304,11 @@ main:focus-visible {
 }
 
 /* Metalik büyük yazı */
-.metal {
-  color: transparent;
-  background: var(--metal);
-  -webkit-background-clip: text;
-  background-clip: text;
-}
+.metal { color: var(--title); }
 
-/* Giriş ekranındaki ışık huzmeleri */
-.beam {
-  position: absolute;
-  top: -34vh;
-  width: 130px;
-  height: 125vh;
-  transform-origin: top;
-  rotate: 38deg;
-  filter: blur(34px);
-  background: linear-gradient(180deg, rgb(var(--beam) / 0.62), rgb(var(--beam) / 0.22) 55%, transparent);
-}
+/* Giriş ekranındaki cam küreler (kendi çizimimiz, görsel dosyası) */
+.sphere { position: absolute; aspect-ratio: 1; background: var(--sphere-a) center / contain no-repeat; }
+.sphere-b { background-image: var(--sphere-b); }
 
 input[type="range"].slider { appearance: none; width: 100%; height: 20px; background: transparent; cursor: pointer; }
 input[type="range"].slider::-webkit-slider-runnable-track {
