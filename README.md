@@ -1,6 +1,16 @@
 # DevMatch Web
 
-**CV iddia eder, kaynak kod kanıtlar.** DevMatch, geliştiricinin CV'sindeki teknolojileri herkese açık GitHub repolarındaki proje dosyalarıyla karşılaştırır ve ilana uyumunu gösterir.
+**CV iddia eder, kaynak kod kanıtlar.** DevMatch, geliştiricinin CV'sindeki teknolojileri herkese açık GitHub repolarındaki proje dosyalarıyla karşılaştırır ve ilana uyumunu gösterir. Şirketler adayları kanıtlarıyla inceleyip mülakata çağırır, geliştiriciler ilanlara başvurup süreci izler.
+
+- **Canlı site:** http://devmatch.runasp.net (hesap açmadan "örnekle gez" ile denenebilir)
+- **API ve mobil uygulama:** [efemalis/devmatch, `web-api` dalı](https://github.com/efemalis/devmatch/tree/web-api)
+
+| Parça | Teknoloji |
+| --- | --- |
+| Web sitesi (bu repo) | React, TypeScript, Vite, Tailwind CSS |
+| API | ASP.NET Core, Entity Framework Core, JWT |
+| Veritabanı | SQL Server |
+| Mobil | Flutter |
 
 ## Çalıştırma
 
@@ -13,9 +23,10 @@ Site `http://localhost:5173` adresinde açılır. "Hesap açmadan örnekle gez" 
 
 ### Gerçek hesaplarla
 
-Hesaplar ve kayıtlar [DevMatch.Api](https://github.com/efemalis/devmatch) üzerinden gelir, mobil uygulamayla aynı veritabanını kullanır. Sitenin kullandığı uçlar `web-api` dalında geliştirildi. SQL Server açıkken ayrı bir terminalde:
+Hesaplar ve kayıtlar [DevMatch.Api](https://github.com/efemalis/devmatch/tree/web-api/DevMatch.Api) üzerinden gelir, mobil uygulamayla aynı veritabanını kullanır. Sitenin kullandığı uçlar `web-api` dalındadır. .NET 10 SDK ve SQL Server kuruluyken ayrı bir terminalde:
 
 ```bash
+git clone -b web-api https://github.com/efemalis/devmatch.git DevMatch
 cd DevMatch/DevMatch.Api
 dotnet run
 ```
@@ -69,10 +80,8 @@ dotnet run
 ## Şu anki sınırlar
 
 - GitHub anahtarı yoksa saatte 60 istek verir; bu, saatte yaklaşık 2 yeni tarama demektir. Anahtarla sınır saatte 5000 istektir. Bir taramada en çok 8 repo okunur.
-- GitHub hesabının sahipliği, kullanıcının o hesapta açtığı herkese açık bir gist'teki kodla doğrulanır. Doğrulanmadan siteden başvuru yapılamaz ve rapor yayınlanamaz. Mobilden yapılan başvurularda bu şart yoktur; şirket adayın yanında "doğrulanmadı" bilgisini görür.
+- GitHub hesabının sahipliği, GitHub ile bağlanarak (OAuth) doğrulanır. Doğrulanmadan siteden başvuru yapılamaz ve rapor yayınlanamaz. Mobilden yapılan başvurularda bu şart yoktur; şirket adayın yanında "doğrulanmadı" bilgisini görür.
 - CV dosyası tarayıcıda okunur ve gönderilmez. Hesapla taramada yalnızca CV'den çıkarılan teknoloji iddiaları sunucuya gider. Resim olarak taranmış PDF'ler okunamaz.
-
-React, TypeScript, Vite ve Tailwind CSS ile geliştirildi.
 
 ## Yayın
 
