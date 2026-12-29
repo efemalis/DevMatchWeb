@@ -25,6 +25,7 @@
   --glow: rgba(226, 236, 255, 0.2);
   --glass-body: rgba(12, 14, 18, 0.2);
   --glass-deep: rgba(11, 13, 17, 0.62);
+  --glass-frost: rgba(13, 15, 20, 0.3);
   --glass-flat: #14171c;
   --glass-light: 1.35;
   --glass-shade: 0 30px 70px -30px rgba(0, 0, 0, 0.85);
@@ -64,6 +65,7 @@
   --glass-sheen: linear-gradient(155deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.22) 45%, rgba(255, 255, 255, 0.46));
   --glass-inner: rgba(255, 255, 255, 0.55);
   --glass-deep: rgba(250, 251, 254, 0.86);
+  --glass-frost: rgba(255, 255, 255, 0.34);
   --glass-flat: #f7f8fb;
   --glass-light: 1.04;
   --glass-shade: 0 1px 2px rgba(30, 42, 74, 0.05), 0 32px 64px -30px rgba(30, 42, 74, 0.38);
@@ -115,6 +117,8 @@ main:focus-visible {
 /* ---------------------------------------------------------------------------
    Cam yüzey: arkadaki formu bulanıklaştırır, kenarı ışığa göre parlar.
    --mx / --my imlecin yüzey içindeki yeridir (bkz. lib/pointerLight).
+   -webkit- önekini derleme ekler; elle yazılırsa öneksiz kural silinir ve
+   Chrome'da bulanıklık kaybolur.
 --------------------------------------------------------------------------- */
 .glass {
   position: relative;
@@ -123,7 +127,6 @@ main:focus-visible {
     var(--glass-sheen),
     var(--glass-body);
   backdrop-filter: blur(18px) brightness(var(--glass-light));
-  -webkit-backdrop-filter: blur(18px) brightness(var(--glass-light));
   box-shadow:
     inset 0 0 44px var(--glass-inner),
     var(--glass-shade);
@@ -146,13 +149,24 @@ main:focus-visible {
     linear-gradient(160deg, rgb(var(--tint) / 0.1), rgb(var(--tint) / 0.02) 45%, rgb(var(--tint) / 0.05)),
     var(--glass-deep);
   backdrop-filter: blur(36px) brightness(var(--glass-light));
-  -webkit-backdrop-filter: blur(36px) brightness(var(--glass-light));
 }
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .glass { background: var(--glass-flat); }
+/* Giriş kartı: arkasındaki dev yazıyı renge çeviren kalın buzlu cam. */
+.glass-frost {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .6 0 0 0 0 .6 0 0 0 0 .6 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.13'/%3E%3C/svg%3E"),
+    linear-gradient(165deg, rgb(var(--tint) / 0.12), rgb(var(--tint) / 0.03) 38%, rgb(var(--tint) / 0.07)),
+    var(--glass-frost);
+  backdrop-filter: blur(13px) saturate(1.6) brightness(1.12);
+  box-shadow:
+    inset 0 1px 0 rgb(var(--tint) / 0.18),
+    inset 0 0 60px var(--glass-inner),
+    var(--glass-shade);
+}
+@supports not (backdrop-filter: blur(1px)) {
+  .glass, .glass-frost { background: var(--glass-flat); }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .glass { background: var(--glass-flat); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .glass, .glass-frost { background: var(--glass-flat); backdrop-filter: none; }
 }
 
 /* Uçlara doğru sönen ince ayraç */
@@ -357,7 +371,7 @@ input[type="range"].slider::-moz-range-thumb { width: 14px; height: 14px; border
   }
   @page { margin: 16mm; }
   .backdrop, .no-print { display: none !important; }
-  .glass { background: none; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; padding: 0 !important; border-radius: 0; }
+  .glass { background: none; backdrop-filter: none; box-shadow: none; padding: 0 !important; border-radius: 0; }
   .glass::before { display: none; }
   .rise, .fade { animation: none; }
   .keep { break-inside: avoid; }

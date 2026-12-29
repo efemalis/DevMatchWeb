@@ -526,6 +526,8 @@ const M = {
   // Giriş
   "au.login": ["Giriş yap", "Log in"],
   "au.register": ["Kayıt ol", "Sign up"],
+  "au.bigLogin": ["GİRİŞ YAP", "LOG IN"],
+  "au.bigRegister": ["KAYIT OL", "SIGN UP"],
   "au.how": ["Nasıl çalışır", "How it works"],
   "au.welcome": ["Hoş geldin", "Welcome back"],
   "au.create": ["Hesap oluştur", "Create account"],

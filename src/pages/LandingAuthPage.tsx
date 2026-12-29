@@ -206,14 +206,14 @@ export default function LandingAuthPage() {
       <section id="auth" className="relative flex flex-col items-center px-4 pb-28">
         <p
           aria-hidden="true"
-          className="metal pointer-events-none select-none whitespace-nowrap px-4 pt-[0.12em] text-center text-[21vw] font-medium leading-none tracking-[-0.055em] sm:text-[17vw] xl:text-[250px]"
+          className="metal pointer-events-none select-none whitespace-nowrap px-4 pb-[0.12em] pt-[0.16em] text-center text-[18vw] font-medium leading-none tracking-[-0.05em] sm:text-[16vw] xl:text-[230px]"
         >
-          {t(isLogin ? "au.login" : "au.register")}
+          {t(isLogin ? "au.bigLogin" : "au.bigRegister")}
         </p>
 
         <div
           {...pointerLight}
-          className="glass rise z-10 mt-3 w-full sm:-mt-[5vw] max-w-[420px] rounded-[36px] p-7 sm:p-8 xl:-mt-[112px]"
+          className="glass glass-frost rise z-10 mt-1 w-full max-w-[420px] rounded-[36px] p-7 sm:-mt-[6vw] sm:p-8 sm:pt-[7vw] xl:-mt-[92px] xl:pt-[86px]"
         >
           <h1 className="text-center text-[26px] font-semibold tracking-tight text-fg">
             {t(isLogin ? "au.welcome" : "au.create")}
