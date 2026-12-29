@@ -42,7 +42,7 @@ export default function LandingTour() {
       <div className="relative mt-24 sm:mt-32">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -left-[34vw] top-24 aspect-[8/5] w-[1350px] -scale-x-100 bg-(image:--art) bg-cover [mask-image:radial-gradient(closest-side,#000_55%,transparent)]"
+          className="fan pointer-events-none absolute left-[calc(-34vw-68px)] top-11 w-[1015px] -scale-x-100"
         />
         <div className="relative">
           <h2 className="max-w-2xl text-3xl font-semibold leading-[1.12] tracking-[-0.03em] text-title sm:text-5xl">{t("ld.try")}</h2>
